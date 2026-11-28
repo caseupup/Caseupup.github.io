@@ -491,6 +491,21 @@ button:not(:disabled) { cursor: pointer; }
 <div id="successModal" class="success-modal hidden"><div class="success-card"><h3>Успешно улучшено!</h3><p><span class="got-item" id="successItem"></span><br>уже у вас в инвентаре!</p></div></div>
 <div id="treasureOverlay" class="treasure-overlay hidden"><div class="treasure-stage"><div class="phase-circle" id="phaseCircle"></div><div class="chest" id="chest">🪎</div><div class="treasure-status" id="treasureStatus">Ищем клад…</div><div class="treasure-mult" id="treasureMult"></div></div></div>
 <div id="treasureResultModal" class="treasure-result-modal hidden"><div class="treasure-result-card"><h3>Вы выкопали клад 🪎</h3><div class="result-icon">💰</div><div class="result-name" id="treasurePayout"></div><div class="muted" id="treasureMultiplier"></div><button class="primary" id="treasureClose" style="width:100%;margin-top:16px">Продолжить</button></div></div>
+<div class="confirm-overlay hidden" id="telegramModal" role="dialog" aria-modal="true" aria-labelledby="telegramModalTitle">
+ <div class="telegram-modal-card">
+  <h3 id="telegramModalTitle">❗️Подожди-ка</h3>
+  <p id="telegramModalText"></p>
+  <div class="telegram-modal-actions">
+   <a id="telegramOpenLink" href="https://t.me/Caseupup" target="_blank" rel="noopener noreferrer">https://t.me/Caseupup</a>
+   <button class="secondary" id="telegramCheckButton" type="button">✅ Подписался</button>
+   <button class="secondary" id="telegramCancelButton" type="button">❌ Отмена</button>
+  </div>
+  <div class="telegram-modal-status" id="telegramModalStatus"></div>
+ </div>
+</div>
+<div class="confirm-overlay hidden" id="eternalSellConfirm" role="dialog" aria-modal="true" aria-labelledby="eternalSellTitle"><div class="confirm-card eternal-confirm-card"><h3 id="eternalSellTitle">❗️Осторожно</h3><p>Вы точно хотите продать предмет <span class="eternal-word">вечной</span> редкости?</p><div class="eternal-confirm-actions"><button class="primary" id="eternalSellYes" type="button">Продать</button><button class="secondary" id="eternalSellNo" type="button">Отмена</button></div></div></div>
+<div class="confirm-overlay hidden" id="pinPicker" role="dialog" aria-modal="true" aria-labelledby="pinPickerTitle"><div class="confirm-card pin-picker-card"><h3 id="pinPickerTitle">Выберите предмет в профиль</h3><div class="pin-picker-items" id="pinPickerItems"></div><button class="secondary" id="pinPickerClose" type="button" style="width:100%;margin-top:12px">Закрыть</button></div></div>
+
 <script>
 // Reliable navigation and case selection. All actions run in this same app script.
 document.addEventListener('click', event => {
@@ -1508,19 +1523,6 @@ onAuthStateChanged(auth, async user => {
 </script>
 
 
-<div class="confirm-overlay hidden" id="telegramModal" role="dialog" aria-modal="true" aria-labelledby="telegramModalTitle">
- <div class="telegram-modal-card">
-  <h3 id="telegramModalTitle">❗️Подожди-ка</h3>
-  <p id="telegramModalText"></p>
-  <div class="telegram-modal-actions">
-   <a id="telegramOpenLink" href="https://t.me/Caseupup" target="_blank" rel="noopener noreferrer">https://t.me/Caseupup</a>
-   <button class="secondary" id="telegramCheckButton" type="button">✅ Подписался</button>
-   <button class="secondary" id="telegramCancelButton" type="button">❌ Отмена</button>
-  </div>
-  <div class="telegram-modal-status" id="telegramModalStatus"></div>
- </div>
-</div>
-<div class="confirm-overlay hidden" id="eternalSellConfirm" role="dialog" aria-modal="true" aria-labelledby="eternalSellTitle"><div class="confirm-card eternal-confirm-card"><h3 id="eternalSellTitle">❗️Осторожно</h3><p>Вы точно хотите продать предмет <span class="eternal-word">вечной</span> редкости?</p><div class="eternal-confirm-actions"><button class="primary" id="eternalSellYes" type="button">Продать</button><button class="secondary" id="eternalSellNo" type="button">Отмена</button></div></div></div>
-<div class="confirm-overlay hidden" id="pinPicker" role="dialog" aria-modal="true" aria-labelledby="pinPickerTitle"><div class="confirm-card pin-picker-card"><h3 id="pinPickerTitle">Выберите предмет в профиль</h3><div class="pin-picker-items" id="pinPickerItems"></div><button class="secondary" id="pinPickerClose" type="button" style="width:100%;margin-top:12px">Закрыть</button></div></div>
+
 
 </body></html>
