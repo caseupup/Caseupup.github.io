@@ -321,15 +321,18 @@ body{background-image:radial-gradient(ellipse at 50% -15%,#1c3547 0,#0d121b 58%)
 .pin-picker-card{width:min(100%,440px);max-height:min(78dvh,680px);overflow:auto}.pin-picker-items{display:grid;gap:8px;margin-top:12px}.pin-picker-item{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);cursor:pointer}.pin-picker-item .pin-icon{width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;font-size:0}.pin-picker-item .pin-icon svg,.pin-picker-item .pin-icon img{width:100%;height:100%;object-fit:contain}.pin-picker-item span:last-child{min-width:0}.pin-picker-item b{display:block;font-size:12px}.pin-picker-item small{display:block;color:var(--gold);font-size:10px;margin-top:2px}
 
 
-/* CaseUp: consistent dimensions for all 13 case tiles */
-.case-grid{align-items:stretch}
-.case{width:100%;min-width:0;min-height:164px;height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden}
-.case .emoji{width:100%;height:91px;min-height:91px;flex:0 0 91px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.case .emoji .case-art{width:100%;height:90px;max-width:100%;object-fit:contain;display:block;padding:3px;background:transparent!important;border:0!important;box-shadow:none!important}
-.case b{min-height:30px;display:flex;align-items:center;justify-content:flex-start;line-height:1.2}
-.case small{display:block;min-height:14px;margin-top:auto}
-.nav{position:relative;z-index:210;pointer-events:auto}
-.nav button{pointer-events:auto;touch-action:manipulation}
+/* CaseUp repair: identical cards and image slots for every case */
+.case-grid{align-items:stretch;grid-auto-rows:164px}
+.case{box-sizing:border-box;width:100%;height:164px;min-width:0;min-height:164px;max-height:164px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;position:relative;padding:8px!important;gap:0}
+.case.selected{padding:7px!important}
+.case .emoji{box-sizing:border-box;position:relative!important;inset:auto!important;z-index:1;width:100%;height:104px;min-height:104px;flex:0 0 104px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:transparent!important;filter:none!important}
+.case .emoji:before,.case .emoji:after{content:none!important;display:none!important}
+.case .emoji .case-art{box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;display:block;padding:2px;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;pointer-events:none}
+.case b{box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:27px;height:27px;margin:0;padding:0 2px;font-size:12px;line-height:1.15;overflow:hidden}
+.case small{box-sizing:border-box;position:relative;display:block;height:16px;min-height:16px;margin:0;text-align:center;font-size:11px;line-height:16px;white-space:nowrap}
+/* Navigation must remain fixed to the bottom on every tab. */
+.nav{position:fixed!important;left:50%!important;bottom:max(8px,env(safe-area-inset-bottom))!important;top:auto!important;transform:translateX(-50%)!important;width:min(720px,calc(100% - 18px))!important;z-index:500!important;display:grid!important;pointer-events:auto!important}
+.nav button{position:relative;z-index:501;pointer-events:auto!important;touch-action:manipulation!important}
 html.caseup-loading,body.caseup-loading{overflow:hidden!important;overscroll-behavior:none!important}
 </style></head>
 <body>
@@ -453,12 +456,22 @@ html.caseup-loading,body.caseup-loading{overflow:hidden!important;overscroll-beh
 <div id="treasureOverlay" class="treasure-overlay hidden"><div class="treasure-stage"><div class="phase-circle" id="phaseCircle"></div><div class="chest" id="chest">🪎</div><div class="treasure-status" id="treasureStatus">Ищем клад…</div><div class="treasure-mult" id="treasureMult"></div></div></div>
 <div id="treasureResultModal" class="treasure-result-modal hidden"><div class="treasure-result-card"><h3>Вы выкопали клад 🪎</h3><div class="result-icon">💰</div><div class="result-name" id="treasurePayout"></div><div class="muted" id="treasureMultiplier"></div><button class="primary" id="treasureClose" style="width:100%;margin-top:16px">Продолжить</button></div></div>
 <script>
-// Reliable delegated navigation: register before app initialization.
+// Reliable top-level navigation and case selection.
 document.addEventListener('click',event=>{
- const button=event.target&&event.target.closest?event.target.closest('[data-tab]'):null;
- if(!button)return;
- event.preventDefault();
- if(typeof showTab==='function')showTab(button.dataset.tab);
+ const tabButton=event.target&&event.target.closest?event.target.closest('.nav [data-tab]'):null;
+ if(tabButton){event.preventDefault();event.stopPropagation();if(typeof showTab==='function')showTab(tabButton.dataset.tab);return;}
+ const brand=event.target&&event.target.closest?event.target.closest('#brandHome'):null;
+ if(brand){event.preventDefault();if(typeof showTab==='function')showTab('cases');return;}
+ const caseButton=event.target&&event.target.closest?event.target.closest('#caseGrid [data-case]'):null;
+ if(caseButton){
+  event.preventDefault();event.stopPropagation();
+  if(typeof spinning!=='undefined'&&spinning)return;
+  const reveal=document.getElementById('rareReveal');if(reveal&&!reveal.classList.contains('hidden'))return;
+  selected=Number(caseButton.dataset.case);lastDrop=null;
+  const openButton=document.getElementById('open'),result=document.getElementById('caseResult'),reel=document.getElementById('reelWrap');
+  if(openButton)openButton.classList.remove('hidden');if(result)result.classList.add('hidden');if(reel)reel.classList.remove('hidden');
+  if(typeof renderCases==='function')renderCases();
+ }
 },true);
 
 // Keep page scrolling disabled only while the profile loading overlay is visible.
@@ -564,6 +577,7 @@ function cancelCaseSpinOnExit(){
  save();render();idleCaseReel();
 }
 function showTab(tab){if(activeTab==='cases'&&tab!=='cases')cancelCaseSpinOnExit();if(activeTab==='upgrade'&&tab!=='upgrade')interruptUpgradeOnExit();if(!['cases','inventory','upgrade','bonus','games','profile'].includes(tab))tab='cases';activeTab=tab;try{localStorage.setItem(KEY+'_activeTab',tab)}catch(e){}document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));['cases','inventory','upgrade','bonus','games','profile','friendsPage','publicProfile'].forEach(x=>$(x).classList.toggle('hidden',x!==tab));$('treasure').classList.add('hidden');if(tab!=='upgrade')$('successModal').classList.add('hidden');if(tab==='cases'&&!spinning&&!hasLiveLastDrop()){lastDrop=null;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');idleCaseReel()}if(tab==='games'){$('gamesHome').classList.remove('hidden');if(window.caseupCloud?.refreshLeaderboard)window.caseupCloud.refreshLeaderboard()}if(tab==='upgrade')renderUpgrade(!upgradeBusy);if(tab==='profile'&&window.caseupRenderProfile)window.caseupRenderProfile();if(tab==='profile'){renderStats();renderPinnedItems()}window.scrollTo({top:0,behavior:'smooth'})}
+window.caseupShowTab=showTab;
 function showFriendsPage(){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='profile'));['cases','inventory','upgrade','bonus','games','profile','publicProfile'].forEach(x=>$(x).classList.add('hidden'));$('friendsPage').classList.remove('hidden');$('treasure').classList.add('hidden');window.caseupLoadFriends?.();window.scrollTo({top:0,behavior:'smooth'})}
 let publicProfileReturn='friendsPage';
 async function openPublicProfile(username,returnTo='friendsPage'){const name=String(username||'').replace(/^@/,'');if(!name)return;publicProfileReturn=returnTo;try{$('publicProfile').classList.remove('hidden');['cases','inventory','upgrade','bonus','games','profile','friendsPage'].forEach(x=>$(x).classList.add('hidden'));$('publicUsername').textContent='@'+name;$('publicAvatar').textContent='…';$('publicPinned').innerHTML='<div class="empty">Загрузка…</div>';const {response,result}=await window.caseupPostWorker('/profile/view',{username:name});if(!response.ok||!result.ok)throw new Error(result.error||'Не удалось открыть профиль.');const p=result.profile||{},stats=p.stats||{};$('publicUsername').textContent='@'+p.username;$('publicAvatar').innerHTML=window.caseupAvatarHTML(p.avatar||'default',p.avatarImage||'');$('publicTotalWon').textContent=fmt(stats.totalWon||0)+' апов';$('publicCasesOpened').textContent=fmt(stats.casesOpened||0);$('publicGamesPlayed').textContent=fmt(stats.gamesPlayed||0);$('publicPinned').innerHTML=(p.pinnedItems||[]).length?(p.pinnedItems||[]).slice(0,3).map(it=>`<div class="public-pin"><div class="pin-icon">${iconFor(it.name,it.rarity)}</div><b>${escapeHTML(it.name)}</b><small>${fmt(it.value||0)} апов</small></div>`).join(''):'<div class="empty" style="grid-column:1/-1">Игрок пока не закрепил предметы</div>';$('publicProfile').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}catch(error){$('publicPinned').innerHTML=`<div class="empty">${escapeHTML(error.message||'Ошибка загрузки профиля')}</div>`}}
@@ -622,7 +636,7 @@ function renderUpgrade(force=false,preferredIndex=null){
 }
 function idleCaseReel(force=false){const c=CASES[selected],track=$('reelTrack');if(!force&&track.dataset.idleCase===String(selected)&&track.classList.contains('idle')&&track.children.length){$('reelWrap').classList.remove('hidden');$('caseResult').classList.add('hidden');return}const arr=[];for(let i=0;i<12;i++)arr.push(c.drops[i%c.drops.length]);const doubled=[...arr,...arr];track.style.transition='none';track.style.animation='none';track.classList.remove('idle');track.innerHTML=doubled.map(d=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');track.style.transform='translate3d(0,0,0)';track.dataset.idleCase=String(selected);void track.offsetWidth;track.classList.add('idle');$('reelWrap').classList.remove('hidden');$('caseResult').classList.add('hidden')}
 function makeReel(winner,caseIndex=selected){const c=CASES[caseIndex],track=$('reelTrack'),wrap=$('reelWrap');track.dataset.idleCase='';track.classList.remove('idle');track.style.animation='none';track.style.transition='none';track.style.transform='translate3d(0px,0,0)';const winnerIndex=34;const arr=[];for(let i=0;i<42;i++)arr.push(i===winnerIndex?winner:c.drops[Math.floor(Math.random()*c.drops.length)]);track.innerHTML=arr.map(d=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');void track.offsetWidth;wrap.classList.remove('hidden');$('caseResult').classList.add('hidden');return winnerIndex}
-$('caseGrid').addEventListener('click',e=>{const b=e.target.closest('[data-case]');if(!b)return;const reveal=$('rareReveal');if(spinning||(reveal&&!reveal.classList.contains('hidden')))return;selected=+b.dataset.case;lastDrop=null;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');renderCases()});
+
 function rarityGlow(rarity){const r=(rarity||'').toLowerCase();if(r.includes('легендар'))return '#ffd45c';if(r.includes('эпич'))return '#b78cff';if(r.includes('божествен'))return '#fff0a6';if(r.includes('небес'))return '#8fe8ff';if(r.includes('экзот'))return '#ff9b63';if(r.includes('мифич'))return '#6d9cff';if(r.includes('вечн'))return '#ff6b91';if(r.includes('редк'))return '#63d4ff';return '#c7d3df'}
 function closeRareReveal(){const el=$('rareReveal');el.classList.add('hidden');el.classList.remove('play','open-chest','reeling','revealed');$('rareRevealActions').classList.remove('ready');$('rareReveal').setAttribute('aria-hidden','true')}
 let pendingEternalSale=null;
@@ -789,7 +803,7 @@ $('claim').addEventListener('click',()=>{if(window.caseupClaimDailyBonus)window.
 
 $('openTreasureGame').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})});
 $('backToGames').addEventListener('click',()=>{$('treasure').classList.add('hidden');$('gamesHome').classList.remove('hidden');if(window.caseupCloud?.refreshLeaderboard)window.caseupCloud.refreshLeaderboard()});
-$('brandHome').addEventListener('click',()=>showTab('cases'));$('brandHome').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showTab('cases')}});
+$('brandHome').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();window.caseupShowTab('cases')}});
 const TREASURE_PHASES=[
  {min:.10,max:.20,color:'#c4ccd5',icon:'⚪️',name:'Обычная',weight:16},
  {min:.21,max:.35,color:'#f2d34f',icon:'🟡',name:'Золотая',weight:15},
