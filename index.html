@@ -281,6 +281,15 @@ input,select,textarea{font-size:16px;max-width:100%}
   .auth-card{margin:auto}
 }
 
+
+.telegram-modal-card{width:min(100%,370px);padding:22px;border-radius:18px;background:linear-gradient(145deg,#1c2b3c,#111a26);border:1px solid #40556c;box-shadow:0 20px 60px #000b;text-align:center}
+.telegram-modal-card h3{margin:0 0 12px;font-size:20px}
+.telegram-modal-card p{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 15px;white-space:pre-line}
+.telegram-modal-actions{display:grid;gap:9px}
+.telegram-modal-actions a,.telegram-modal-actions button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.telegram-modal-actions a{border-radius:11px;padding:12px 14px;font-weight:850;background:#2487d8;color:white}
+.telegram-modal-status{min-height:18px;margin-top:10px;font-size:12px;color:var(--red)}
+
 </style></head>
 <body>
 <div class="auth-screen" id="authScreen">
@@ -344,7 +353,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div class="upgrade-layout"><div class="wheel-wrap"><div class="wheel" id="wheel"></div><div class="special-marker" id="specialMarker" aria-hidden="true">🔮</div><div class="needle" id="needle"></div><div class="wheel-center"><div class="chance" id="chance">—%</div><div class="chance-label">ШАНС УСПЕХА</div><div id="streakIndicator" style="font-size:11px;font-weight:800;color:#31c48d;margin-top:3px;display:none"></div></div></div><div class="wheel-hint" id="wheelHint">Выбери предмет и цель, чтобы рассчитать шанс</div></div>
 <div class="action-row upgrade-action-row"><button class="primary upgrade-action" id="upgradeButton" disabled>Апгрейд</button><button class="quick-toggle" id="fastUpgradeToggle" type="button" aria-label="Быстрый апгрейд" aria-pressed="false" title="Быстрый апгрейд"><span class="bolt">⚡</span></button></div><div id="upgradeResult" class="upgrade-result"></div>
 <div class="upgrade-controls"><div class="choice-block"><label for="source">ИСХОДНЫЙ ПРЕДМЕТ</label><select id="source"></select><div id="upgradeSource" class="muted"></div></div><div class="choice-block"><label>ЦЕЛЬ АПГРЕЙДА</label><div class="target-list" id="targets"></div></div></div></div></section>
-<section id="bonus" class="hidden"><h2>🎁 Ежедневный бонус</h2><div class="section"><p>Каждые 24 часа можно получить случайный бонус от <b class="price">50 до 300 апов</b>.</p><button class="primary" id="claim">Забрать бонус</button><div id="bonusStatus" class="muted" style="margin-top:12px"></div></div></section>
+<section id="bonus" class="hidden"><h2>🎁 Ежедневный бонус</h2><div class="section gift-page"><p>Каждые 24 часа можно получить случайный бонус от <b class="price">50 до 300 апов</b>.</p><button class="primary" id="claim" style="width:100%;max-width:none">Забрать бонус</button><div id="bonusStatus" class="muted" style="margin-top:12px"></div></div></section>
 
 <section id="games" class="hidden">
  <h2 class="games-title">🎮 Игры</h2>
@@ -680,7 +689,7 @@ if(typeof needle.animate==='function'){
  },duration+100);
 }
 $('upgradeButton').addEventListener('click',()=>{if(upgradeBusy||!chosenTarget)return;const i=Number($('source').value),src=state.inventory[i];if(!src)return;const target={...chosenTarget};const chance=src.value/target.value*100;if(chance>80||chance<=0)return;upgradeBusy=true;chainCount=0;runUpgradeStep(i,target,false)});
-$('claim').addEventListener('click',()=>{if(Date.now()-(state.bonusAt||0)<86400000)return;const amount=50+Math.floor(Math.random()*251);state.balance+=amount;state.bonusAt=Date.now();save();render();$('bonusStatus').textContent='🎉 Получено '+amount+' апов!'});
+$('claim').addEventListener('click',()=>{if(window.caseupClaimDailyBonus)window.caseupClaimDailyBonus()});
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 $('openTreasureGame').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})});
 $('backToGames').addEventListener('click',()=>{$('treasure').classList.add('hidden');$('gamesHome').classList.remove('hidden');if(window.caseupCloud?.refreshLeaderboard)window.caseupCloud.refreshLeaderboard()});
@@ -840,6 +849,97 @@ $("maintenanceToggle").addEventListener("click",async()=>{if(currentUser?.uid!==
 function transferStatus(message,error=false){const el=$('transferStatus');if(!el)return;el.textContent=message;el.className='transfer-status'+(error?' error':message?' success':'')}
 // Вставь сюда публичный URL опубликованного Cloudflare Worker.
 const TRANSFER_WORKER_URL = "https://caseup-transfer.pasamotylev-com.workers.dev";
+
+let telegramModalMode = "";
+function showTelegramModal(mode, message, url, title="❗️Подожди-ка") {
+  telegramModalMode = mode;
+  $("telegramModalTitle").textContent = title;
+  $("telegramModalText").textContent = message;
+  const link = $("telegramOpenLink");
+  if (url) { link.href = url; link.style.display = "flex"; }
+  else link.style.display = "none";
+  $("telegramCheckButton").textContent = mode === "link" ? "Я запустил бота" : mode === "success" ? "Продолжить" : "✅ Подписался";
+  $("telegramCheckButton").style.display = "";
+  $("telegramCancelButton").style.display = mode === "success" ? "none" : "";
+  $("telegramModalStatus").textContent = "";
+  $("telegramModal").classList.remove("hidden");
+}
+function closeTelegramModal() { $("telegramModal").classList.add("hidden"); telegramModalMode = ""; }
+async function postWorker(path) {
+  if (!currentUser || !currentUser.emailVerified) throw new Error("Сначала войди в подтверждённый аккаунт CaseUp.");
+  const idToken = await currentUser.getIdToken();
+  const response = await fetch(TRANSFER_WORKER_URL + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+    body: "{}"
+  });
+  const result = await response.json().catch(() => ({}));
+  return { response, result };
+}
+async function claimBonusFromServer() {
+  const { response, result } = await postWorker("/bonus/claim");
+  if (response.ok && result.ok === true) {
+    state.balance = result.balance;
+    state.bonusAt = result.bonusAt;
+    save();
+    render();
+    if (window.caseupCloud?.saveStateImmediate) {
+      try { await window.caseupCloud.saveStateImmediate(state); }
+      catch (error) { console.warn("Bonus cloud confirmation warning:", error); }
+    }
+    showTelegramModal("success", `${result.amount} апов`, null, "💰 Ваш бонус:");
+    return;
+  }
+  if (result.code === "telegram_not_linked") {
+    const linked = await postWorker("/telegram/link/create");
+    if (linked.result.alreadyLinked) return claimBonusFromServer();
+    if (!linked.response.ok || !linked.result.url) throw new Error(linked.result.error || "Не удалось создать ссылку привязки Telegram.");
+    showTelegramModal("link", "Сначала привяжи Telegram к своему профилю CaseUp.\n\nНажми «Открыть Telegram», запусти бота кнопкой START, затем вернись сюда.", linked.result.url, "🔗 Привязка Telegram");
+    return;
+  }
+  if (result.code === "not_subscribed") {
+    showTelegramModal("subscribe", "Чтобы получить ежедневный бонус, подпишись на наш Telegram-канал @Caseupup.\n\nПосле подписки вернись сюда и нажми «Подписался».", "https://t.me/Caseupup");
+    return;
+  }
+  if (result.code === "cooldown") {
+    state.bonusAt = Date.now() - (86400000 - Number(result.remainingMs || 0));
+    save(); render();
+    $("bonusStatus").textContent = "Следующий бонус ещё не доступен.";
+    return;
+  }
+  throw new Error(result.error || "Не удалось получить бонус.");
+}
+window.caseupClaimDailyBonus = async function() {
+  const button = $("claim");
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Проверяем…";
+  $("bonusStatus").textContent = "Проверяем Telegram и доступность бонуса…";
+  try {
+    await claimBonusFromServer();
+  } catch (error) {
+    console.error("Daily bonus claim failed:", error);
+    $("bonusStatus").textContent = error.message || "Не удалось получить бонус. Попробуй позже.";
+  } finally {
+    button.textContent = "Забрать бонус";
+    render();
+  }
+};
+$("telegramCheckButton").addEventListener("click", async () => {
+  const mode = telegramModalMode;
+  if (mode === "success") { closeTelegramModal(); return; }
+  if (mode === "link") { closeTelegramModal(); $("bonusStatus").textContent = "Если ты нажал START в боте, теперь нажми «Забрать бонус» ещё раз."; return; }
+  if (mode === "subscribe") {
+    $("telegramCheckButton").disabled = true;
+    $("telegramModalStatus").textContent = "Проверяем подписку…";
+    try {
+      closeTelegramModal();
+      await window.caseupClaimDailyBonus();
+    } finally { $("telegramCheckButton").disabled = false; }
+  }
+});
+$("telegramCancelButton").addEventListener("click", closeTelegramModal);
+
 
 $('transferButton').addEventListener('click',async()=>{
  const amount=Number($('transferAmount').value),raw=$('transferUsername').value.trim().replace(/^@/,'');
@@ -1187,5 +1287,19 @@ onAuthStateChanged(auth, async user => {
   await loadSignedInProfile(user);
 });
 </script>
+
+
+<div class="confirm-overlay hidden" id="telegramModal" role="dialog" aria-modal="true" aria-labelledby="telegramModalTitle">
+ <div class="telegram-modal-card">
+  <h3 id="telegramModalTitle">❗️Подожди-ка</h3>
+  <p id="telegramModalText"></p>
+  <div class="telegram-modal-actions">
+   <a id="telegramOpenLink" href="https://t.me/Caseupup" target="_blank" rel="noopener noreferrer">Открыть Telegram</a>
+   <button class="secondary" id="telegramCheckButton" type="button">✅ Подписался</button>
+   <button class="secondary" id="telegramCancelButton" type="button">❌ Отмена</button>
+  </div>
+  <div class="telegram-modal-status" id="telegramModalStatus"></div>
+ </div>
+</div>
 
 </body></html>
