@@ -409,13 +409,15 @@ input,select,textarea{font-size:16px;max-width:100%}
 <div id="treasureResultModal" class="treasure-result-modal hidden"><div class="treasure-result-card"><h3>Вы выкопали клад 🪎</h3><div class="result-icon">💰</div><div class="result-name" id="treasurePayout"></div><div class="muted" id="treasureMultiplier"></div><button class="primary" id="treasureClose" style="width:100%;margin-top:16px">Продолжить</button></div></div>
 <script>
 const CASES = [{"id":"ordinary","name":"⚪️ Обычный","price":100,"drops":[["Обычный","Амулет",40,50],["Обычный","Каменный амулет",80,30],["Обычный","Водный амулет",135,15],["Редкий","Красный броник",225,5]]},{"id":"rare","name":"✨ Редкий","price":250,"drops":[["Редкий","Каменный броник",145,50],["Редкий","Железная руда",200,25],["Редкий","Золото",325,13],["Редкий","Алмаз",450,10],["Эпический","Изумруд",675,2]]},{"id":"diamond","name":"💎 Алмазный","price":500,"drops":[["Редкий","Золото",325,40],["Редкий","Каменный алмаз",390,30],["Эпический","Каменный изумруд",525,15],["Эпический","Аметист",775,10],["Эпический","Эмеральд",1025,5]]},{"id":"rune","name":"⚡️ Рунический","price":1000,"drops":[["Эпический","Руна молнии",400,40],["Эпический","Руна силы",700,25],["Эпический","Руна",1100,20],["Эпический","Руна камня",1500,10],["Легендарный","Рунный камень",2250,5]]},{"id":"legends","name":"⚜️ Легенды","price":2500,"drops":[["Эпический","Руна камня",1500,50],["Легендарный","Рунный камень",2250,20],["Легендарный","Рунный броник",2725,15],["Легендарный","Рунное золото",3350,10],["Легендарный","Рунный алмаз",3975,5]]},{"id":"amethyst","name":"🪎 Аметистовый","price":5000,"drops":[["Легендарный","Амулет рун",2250,30],["Легендарный","Рунный меч",3750,25],["Легендарный","Аметистовый броник",4800,20],["Легендарный","Руна аметиста",6100,15],["Легендарный","Аметистовый амулет",7520,7],["Легендарный","Аметист",9500,3]]},{"id":"eternal","name":"🪐 Вечный","price":10000,"drops":[["Легендарный","Каменный сапфир",6000,55],["Легендарный","Сапфир",9500,20],["Мифический","Руна вечности",12500,15],["Мифический","Сапфировый меч",15000,6],["Мифический","Меч вечности",18500,4]]},{"id":"cobra","name":"🐍 Кобра","price":25000,"drops":[["Мифический","Руна вечности",12500,25],["Мифический","Камень вечности",17200,15],["Мифический","Вечный меч",22300,15],["Мифический","Амулет вечности",27900,15],["Мифический","Каменный нефрит",34700,15],["Вечный","Нефритовый броник",40000,10],["Вечный","Нефритовая руна",54200,3],["Вечный","Кровавый амулет",63500,2]]}];
-const KEY='caseup_player_v1', $=id=>document.getElementById(id);
+let KEY='caseup_player_guest'; const $=id=>document.getElementById(id);
 let state=load(),selected=0,lastDrop=null,chosenTarget=null,selectedUpgradeItemRef=null,spinning=false,upgradeBusy=false,treasureBusy=false,chainCount=0,fastUpgrade=false,fastCase=false,activeTab='cases',caseRunId=0,needleAnimation=null,upgradeTimers=[];
 function moscowDayKey(date=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);const v={};parts.forEach(p=>v[p.type]=p.value);return `${v.year}-${v.month}-${v.day}`}
 function ensureStats(){if(!state.stats||typeof state.stats!=='object')state.stats={totalWon:0,casesOpened:0,gamesPlayed:0,dailyWon:0,dailyDate:moscowDayKey()};state.stats.totalWon=Math.max(0,Number(state.stats.totalWon)||0);state.stats.casesOpened=Math.max(0,Number(state.stats.casesOpened)||0);state.stats.gamesPlayed=Math.max(0,Number(state.stats.gamesPlayed)||0);if(state.stats.dailyDate!==moscowDayKey()){state.stats.dailyDate=moscowDayKey();state.stats.dailyWon=0}else state.stats.dailyWon=Math.max(0,Number(state.stats.dailyWon)||0)}
 function addWon(amount){ensureStats();const gain=Math.max(0,Math.floor(Number(amount)||0));state.stats.totalWon+=gain;state.stats.dailyWon+=gain}
 function recoverPendingTreasure(target){if(!target||!target.pendingTreasure)return false;const pending=target.pendingTreasure;const id=String(pending.id||`${pending.stake||0}:${pending.payout||0}:${pending.phase||0}`);const settled=Array.isArray(target.settledTreasureIds)?target.settledTreasureIds:[];if(!settled.includes(id)){target.balance+=Number(pending.payout)||0;settled.push(id)}target.settledTreasureIds=settled.slice(-30);target.pendingTreasure=null;target.lastTreasureRecovery=Date.now();return true}
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x.balance==='number'&&Array.isArray(x.inventory)){if(recoverPendingTreasure(x))localStorage.setItem(KEY,JSON.stringify(x));state=x;ensureStats();return state}}catch(e){}return{balance:500,inventory:[],bonusAt:0,stats:{totalWon:0,casesOpened:0,gamesPlayed:0,dailyWon:0,dailyDate:moscowDayKey()}}}
+window.caseupFreshState=function(){return{balance:500,inventory:[],bonusAt:0,stats:{totalWon:0,casesOpened:0,gamesPlayed:0,dailyWon:0,dailyDate:moscowDayKey()}}};
+window.caseupSetAccountStorage=function(uid){KEY='caseup_player_v1_'+String(uid||'guest');state=load();render();renderStats();};
 function save(){
  ensureStats();localStorage.setItem(KEY,JSON.stringify(state));
  if(window.caseupCloud&&window.caseupCloud.saveState)window.caseupCloud.saveState(state);
@@ -1012,6 +1014,7 @@ async function createOrLoadProfile(user, loadRun = null) {
     status("Сначала подтверди электронную почту по ссылке из письма.");
     return;
   }
+  if (window.caseupSetAccountStorage) window.caseupSetAccountStorage(user.uid);
   const userRef = doc(db, "users", user.uid);
   if (userProfileUnsubscribe) userProfileUnsubscribe();
   userProfileUnsubscribe = onSnapshot(userRef, profileSnap => {
@@ -1056,7 +1059,7 @@ async function saveNewProfile() {
   try {
     const userRef = doc(db, "users", user.uid);
     const nameRef = doc(db, "usernames", raw.toLowerCase());
-    const localState = JSON.parse(localStorage.getItem("caseup_player_v1") || '{"balance":500,"inventory":[],"bonusAt":0}');
+    const localState = window.caseupFreshState ? window.caseupFreshState() : { balance: 500, inventory: [], bonusAt: 0 };
     await runTransaction(db, async transaction => {
       const nameSnap = await transaction.get(nameRef);
       if (nameSnap.exists() && nameSnap.data().uid !== user.uid) throw new Error("Этот логин уже занят. Придумай другой.");
@@ -1120,7 +1123,7 @@ $("resendVerificationButton").addEventListener("click", async () => {
 });
 $("createProfileButton").addEventListener("click", saveNewProfile);
 async function logoutFromProfile() {
-  try { await signOut(auth); currentUsername = ""; currentAvatar = "default"; currentAvatarImage = ""; profileSetupUser = null; $("logoutConfirm").classList.add("hidden"); showStep("loginStep"); $("authScreen").style.display = "flex"; status("Ты вышел из профиля."); }
+  try { await signOut(auth); if (window.caseupSetAccountStorage) window.caseupSetAccountStorage("guest"); currentUsername = ""; currentAvatar = "default"; currentAvatarImage = ""; profileSetupUser = null; $("logoutConfirm").classList.add("hidden"); showStep("loginStep"); $("authScreen").style.display = "flex"; status("Ты вышел из профиля."); }
   catch (error) { status(explainError(error), true); }
 }
 $("profileShortcut").addEventListener("click", () => showTab("profile"));
