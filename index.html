@@ -363,11 +363,26 @@ input,select,textarea{font-size:16px;max-width:100%}
 @keyframes caseupReadyProgress{0%{transform:translateX(-110%)}50%{transform:translateX(165%)}100%{transform:translateX(290%)}}
 @media(prefers-reduced-motion:reduce){.readiness-spinner,.readiness-track span{animation:none}}
 
+
+/* Unified loading overlay and black case tiles */
+#authScreen{display:none}
+.maintenance-gate{z-index:100000;background:#000!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.maintenance-gate-card.readiness-card{background:linear-gradient(160deg,#101318,#050608)!important;border:1px solid #20252c!important;box-shadow:0 24px 80px #000!important}
+.case{background:#030405!important;border:1px solid #11151b!important;box-shadow:inset 0 0 0 1px #090c10,0 7px 18px #000!important}
+.case .emoji,.case .emoji .case-art{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+.case .emoji .case-art{filter:none!important;mix-blend-mode:normal!important}
+@media(prefers-reduced-motion:reduce){
+  .rare-reveal.play .rare-chest{animation:rareChestDrop 1.05s cubic-bezier(.15,.82,.22,1) forwards!important}
+  .rare-reveal.open-chest .rare-chest-lid-art{animation:rareLidOpen .72s cubic-bezier(.2,.8,.2,1) forwards!important}
+  .rare-reveal.reeling .rare-mini-reel{animation:rareReelEmerge .55s cubic-bezier(.16,.85,.25,1) forwards!important}
+  .rare-reveal.revealed .rare-drop-card{animation:rareItemEmerge 1.05s cubic-bezier(.16,.85,.25,1) forwards!important}
+}
+
 </style></head>
 <body>
-<div class="auth-screen" id="authScreen">
+<div class="auth-screen" id="authScreen" style="display:none">
  <div class="auth-card">
-  <div id="authLoading" style="text-align:center;padding:24px 8px"><div class="auth-logo">Case<span>Up</span></div><div class="auth-sub">ПРОВЕРЯЕМ ТВОЙ ПРОФИЛЬ…</div><p class="auth-help">Подожди немного, загружаем сохранённый прогресс.</p><button class="primary" id="retryProfileButton" type="button" style="display:none;margin-top:12px">Повторить загрузку</button></div>
+  <div id="authLoading" style="display:none;text-align:center;padding:24px 8px"><div class="auth-logo">Case<span>Up</span></div><div class="auth-sub">ПРОВЕРЯЕМ ТВОЙ ПРОФИЛЬ…</div><p class="auth-help">Подожди немного, загружаем сохранённый прогресс.</p></div>
   <div class="auth-logo">Case<span>Up</span></div>
   <div class="auth-sub">ТВОЙ ИГРОВОЙ ПРОФИЛЬ</div>
   <div id="loginStep" style="display:none">
@@ -412,7 +427,7 @@ input,select,textarea{font-size:16px;max-width:100%}
  </div>
 </div>
 
-<div class="maintenance-gate" id="maintenanceGate" role="status" aria-live="polite"><div class="maintenance-gate-card readiness-card"><div class="readiness-spinner" aria-hidden="true"></div><div class="readiness-brand">Case<span>Up</span></div><h1 id="maintenanceGateTitle">Проверяем готовность…</h1><p id="maintenanceGateText">Подготавливаем CaseUp к запуску.</p><div class="readiness-track" aria-hidden="true"><span></span></div></div></div>
+<div class="maintenance-gate" id="maintenanceGate" role="status" aria-live="polite"><div class="maintenance-gate-card readiness-card"><div class="readiness-spinner" aria-hidden="true"></div><div class="readiness-brand">Case<span>Up</span></div><h1 id="maintenanceGateTitle">Проверяем готовность…</h1><p id="maintenanceGateText">Подготавливаем CaseUp к запуску.</p><div class="readiness-track" aria-hidden="true"><span></span></div><button class="primary" id="retryProfileButton" type="button" style="display:none;margin:18px auto 0;max-width:230px">Повторить загрузку</button></div></div>
 <main class="wrap">
 <header class="top"><div class="brand" id="brandHome" role="button" tabindex="0" aria-label="На главную"><div class="logo">Case<span>Up</span></div><div class="sub">VIRTUAL CASE OPENING</div></div><div style="display:flex;align-items:center;gap:7px;justify-content:flex-end;flex-shrink:0"><div class="balance-pill"><span class="coin">🪙</span><span class="balance-value" id="balance">500</span></div><button class="profile-shortcut" id="profileShortcut" type="button" aria-label="Открыть профиль" title="Профиль"><span id="headerAvatar" class="avatar-mark">CU</span></button></div></header>
 <nav class="nav"><button class="active" data-tab="cases">📦 Кейсы</button><button data-tab="upgrade">⚡ Апгрейд</button><button data-tab="games">🎮 Игры</button><button data-tab="bonus">🎁 Бонус</button><button data-tab="inventory">🎒 Инвентарь</button></nav>
@@ -621,13 +636,14 @@ function openAnotherCase(){closeRareReveal();lastDrop=null;$('open').classList.r
 function showCaseResult(d,runId=caseRunId){if(runId!==caseRunId)return;spinning=false;$('fastCaseToggle').disabled=false;if(!hasLiveLastDrop()){lastDrop=null;$('caseResult').classList.add('hidden');$('open').classList.remove('hidden');$('reelWrap').classList.remove('hidden');idleCaseReel();return}$('open').disabled=state.balance<CASES[selected].price;$('reelWrap').classList.add('hidden');$('caseResult').classList.remove('hidden');$('caseResult').innerHTML=`<div class="result-panel"><div class="stage-kicker">ТВОЙ ПРЕДМЕТ</div><div class="result-icon">${iconFor(d[1],d[0])}</div><div class="result-name">${d[0]} ${d[1]}</div><div class="result-value">${fmt(d[2])} апов</div></div><div class="actions"><button class="secondary" id="sellDrop">Продать · ${fmt(d[2])}</button><button class="primary" id="openAgain">Открыть ещё</button></div>`;$('open').classList.add('hidden');$('openAgain').addEventListener('click',openAnotherCase);$('sellDrop').addEventListener('click',sellCurrentDrop);}
 function startRareReveal(d,track,finalDistance,caseDuration,openingCaseIndex,runId){
  if(runId!==caseRunId||!hasLiveLastDrop())return;
+ const speed=fastCase?0.55:1,delay=ms=>Math.max(1,Math.round(ms*speed));
  const overlay=$('rareReveal'),glow=rarityGlow(d[0]),openingCase=CASES[openingCaseIndex];
  $('rareChestBody').src=CASE_IMAGES[openingCaseIndex]||CASE_IMAGES[0];$('rareChestLid').src=CASE_IMAGES[openingCaseIndex]||CASE_IMAGES[0];
  overlay.style.setProperty('--rare-glow',glow);
  $('rareDropIcon').innerHTML=iconFor(d[1],d[0]);
  $('rareDropName').textContent=d[0]+' '+d[1];
  $('rareDropValue').textContent=fmt(d[2])+' апов';
- $('rareRevealCaption').textContent='НЕВЕРОЯТНЫЙ ДРОП!';
+ $('rareRevealCaption').textContent=d[3]===Math.min(...openingCase.drops.map(x=>x[3]))?'НЕВЕРОЯТНЫЙ ДРОП!':'КЕЙС ОТКРЫТ';
  $('rareSell').textContent='Продать · '+fmt(d[2]);
  overlay.classList.remove('hidden','open-chest','reeling','revealed');
  $('rareRevealActions').classList.remove('ready');
@@ -635,7 +651,7 @@ function startRareReveal(d,track,finalDistance,caseDuration,openingCaseIndex,run
  void overlay.offsetWidth;
  overlay.classList.add('play');
  // The chest falls for about one second, then opens half a second after landing.
- setTimeout(()=>{if(runId===caseRunId&&hasLiveLastDrop())overlay.classList.add('open-chest')},1550);
+ setTimeout(()=>{if(runId===caseRunId&&hasLiveLastDrop())overlay.classList.add('open-chest')},delay(1550));
  // One second of rarity-colored light, then a compact reel flies out of the chest.
  setTimeout(()=>{
    if(runId!==caseRunId||!hasLiveLastDrop())return;
@@ -650,22 +666,22 @@ function startRareReveal(d,track,finalDistance,caseDuration,openingCaseIndex,run
    $('rareMiniTrack').style.transform='translateX(0px)';
    overlay.classList.add('reeling');
    // Keep the original case reel aligned with the same winning item behind the reveal.
-   track.style.transition='transform 900ms cubic-bezier(.12,.78,.16,1)';
+   track.style.transition=`transform ${delay(900)}ms cubic-bezier(.12,.78,.16,1)`;
    track.style.transform=`translateX(${-finalDistance}px)`;
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
      const mini=$('rareMiniTrack'),wrap=$('rareMiniReel'),item=mini.children[winnerIndex];
      const distance=item.offsetLeft+item.offsetWidth/2-wrap.clientWidth/2;
-     mini.style.transition='transform 3600ms cubic-bezier(.08,.72,.12,1)';
+     mini.style.transition=`transform ${delay(3600)}ms cubic-bezier(.08,.72,.12,1)`;
      mini.style.transform=`translateX(${-distance}px)`;
    }));
    setTimeout(()=>{
      overlay.classList.remove('reeling');
      overlay.classList.add('revealed');
-     setTimeout(()=>{if(runId!==caseRunId||!hasLiveLastDrop())return;$('rareRevealActions').classList.add('ready');spinning=false;$('fastCaseToggle').disabled=false;},950);
+     setTimeout(()=>{if(runId!==caseRunId||!hasLiveLastDrop())return;$('rareRevealActions').classList.add('ready');spinning=false;$('fastCaseToggle').disabled=false;},delay(950));
      // If the player does nothing, return to the regular result card.
-     setTimeout(()=>{if(runId===caseRunId&&hasLiveLastDrop()&&!overlay.classList.contains('hidden')){closeRareReveal();showCaseResult(d,runId)}},3000);
-   },4200);
- },2550);
+     setTimeout(()=>{if(runId===caseRunId&&hasLiveLastDrop()&&!overlay.classList.contains('hidden')){closeRareReveal();showCaseResult(d,runId)}},delay(3000));
+   },delay(4200));
+ },delay(2550));
 }
 $('rareSell').addEventListener('click',sellCurrentDrop);
 $('rareOpenAgain').addEventListener('click',openAnotherCase);
@@ -679,14 +695,10 @@ $('open').addEventListener('click',()=>{
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
    const track=$('reelTrack'),wrap=$('reelWrap'),item=track.children[winner],distance=item.offsetLeft+item.offsetWidth/2-wrap.clientWidth/2;
    const caseDuration=fastCase?2200:8200;
-   const minChance=Math.min(...c.drops.map(x=>x[3]));const isRarest=d[3]===minChance;
-   if(isRarest){
-     const firstPart=caseDuration*.4;track.style.transition=`transform ${firstPart}ms cubic-bezier(.08,.72,.12,1)`;track.style.transform=`translateX(${-distance*.4}px)`;
-     setTimeout(()=>startRareReveal(d,track,distance,caseDuration,openingCaseIndex,runId),firstPart+30);
-   }else{
-     track.style.transition=`transform ${caseDuration}ms cubic-bezier(.08,.72,.12,1)`;track.style.transform=`translateX(${-distance}px)`;
-     setTimeout(()=>showCaseResult(d,runId),caseDuration+100);
-   }
+   const firstPart=caseDuration*.4;
+   track.style.transition=`transform ${firstPart}ms cubic-bezier(.08,.72,.12,1)`;
+   track.style.transform=`translateX(${-distance*.4}px)`;
+   setTimeout(()=>startRareReveal(d,track,distance,caseDuration,openingCaseIndex,runId),firstPart+30);
  }));
 });
 $('fastUpgradeToggle').addEventListener('click',()=>{fastUpgrade=!fastUpgrade;$('fastUpgradeToggle').classList.toggle('active',fastUpgrade);$('fastUpgradeToggle').setAttribute('aria-pressed',String(fastUpgrade))});
@@ -884,6 +896,10 @@ let maintenanceEnabled = false;
 let maintenanceLoaded = false;
 let maintenanceError = false;
 let maintenanceUnsubscribe = null;
+let authInitialized = false;
+let authProfileReady = false;
+let authProfileLoading = false;
+let authLoadError = "";
 auth.languageCode = "ru";
 try {
   await withTimeout(setPersistence(auth, browserLocalPersistence), 8000, "Не удалось быстро настроить сохранение входа.");
@@ -909,11 +925,19 @@ window.caseupRenderProfile = function(){ $("profileNickname").textContent = curr
 function updateMaintenanceUI(){
  const owner=currentUser?.uid===CASEUP_OWNER_UID;
  const gate=$("maintenanceGate"),title=$("maintenanceGateTitle"),message=$("maintenanceGateText");
- // Владелец никогда не должен блокироваться проверкой собственного maintenance-документа.
- if(owner)gate.classList.add("hidden");
- else if(maintenanceLoaded&&maintenanceEnabled){gate.classList.remove("hidden");title.textContent="CaseUp на техобслуживании";message.textContent="Мы временно закрыли игру для обновления. Загляни немного позже!";}
- else if(!maintenanceLoaded){gate.classList.remove("hidden");title.textContent=maintenanceError?"Не удалось проверить доступ":"Проверяем готовность…";message.textContent=maintenanceError?"Не удалось получить статус техобслуживания. Обнови страницу или проверь подключение.":"Подготавливаем CaseUp к запуску.";}
- else gate.classList.add("hidden");
+ const maintenanceBlock=!owner&&maintenanceLoaded&&maintenanceEnabled;
+ const waitingForApp=(!owner&&!maintenanceLoaded)||!authInitialized||(!!currentUser&&!authProfileReady);
+ if(maintenanceBlock){
+  gate.classList.remove("hidden");title.textContent="CaseUp на техобслуживании";message.textContent="Мы временно закрыли игру для обновления. Загляни немного позже!";
+  $("retryProfileButton").style.display="none";
+ }else if(waitingForApp){
+  gate.classList.remove("hidden");
+  if(!owner&&maintenanceError&&!maintenanceLoaded){title.textContent="Не удалось проверить доступ";message.textContent="Не удалось получить статус техобслуживания. Проверь подключение и обнови страницу.";}
+  else if(authLoadError){title.textContent="Не удалось загрузить профиль";message.textContent=authLoadError;$("retryProfileButton").style.display="block";}
+  else{title.textContent=authProfileLoading?"Загружаем профиль…":"Проверяем готовность…";message.textContent=authProfileLoading?"Загружаем сохранённый прогресс и настройки аккаунта.":"Подготавливаем CaseUp к запуску.";$("retryProfileButton").style.display="none";}
+ }else{
+  gate.classList.add("hidden");$("retryProfileButton").style.display="none";
+ }
  const admin=$("maintenanceAdmin"),button=$("maintenanceToggle"),status=$("maintenanceStatus");
  if(admin&&button&&status){admin.classList.toggle("hidden",!owner);button.textContent=maintenanceEnabled?"Выключить техобслуживание":"Включить техобслуживание";button.disabled=!maintenanceLoaded;status.textContent=maintenanceLoaded?(maintenanceEnabled?"Сейчас сайт закрыт для остальных игроков.":"Сайт открыт для всех игроков."):maintenanceError?"Не удалось загрузить статус — проверь Rules и интернет.":"Загрузка статуса…";}
 }
@@ -1306,13 +1330,15 @@ window.caseupCloud = {
 let authCallbackRun = 0;
 async function loadSignedInProfile(user) {
   const run = ++authCallbackRun;
+  authProfileLoading=true;authProfileReady=false;authLoadError="";updateMaintenanceUI();
   if (!user) {
     $("authLoading").querySelector(".auth-help").textContent = "Сессия ещё не восстановлена. Нажми «Повторить загрузку».";
     $("retryProfileButton").style.display = "block";
+    authProfileLoading=false;authProfileReady=true;updateMaintenanceUI();
     return;
   }
   currentUser = user;
-  $("authScreen").style.display = "flex";
+  $("authScreen").style.display = "none";
   $("authLoading").style.display = "block";
   $("authLoading").querySelector(".auth-help").textContent = "Подожди немного, загружаем сохранённый прогресс.";
   $("retryProfileButton").style.display = "none";
@@ -1321,16 +1347,17 @@ async function loadSignedInProfile(user) {
   for (const id of ["loginStep", "registerStep", "verifyStep", "usernameStep"]) $(id).style.display = "none";
   try {
     await withTimeout(createOrLoadProfile(user, run), 12000, "Профиль не ответил за 12 секунд. Проверь интернет и нажми «Повторить загрузку».");
+    if(run===authCallbackRun){authProfileLoading=false;authProfileReady=true;authLoadError="";updateMaintenanceUI();}
     if (run === authCallbackRun && $("authScreen").style.display !== "none" && $("authLoading").style.display !== "none") {
       $("authLoading").querySelector(".auth-help").textContent = "Профиль пока не загрузился. Попробуй ещё раз.";
       $("retryProfileButton").style.display = "block";
     }
   } catch (error) {
     if (run !== authCallbackRun) return;
-    $("authScreen").style.display = "flex";
-    $("authLoading").style.display = "block";
-    $("authLoading").querySelector(".auth-help").textContent = explainError(error);
-    $("retryProfileButton").style.display = "block";
+    authProfileLoading=false;authProfileReady=false;authLoadError=explainError(error);
+    $("authScreen").style.display = "none";
+    $("authLoading").style.display = "none";
+    updateMaintenanceUI();
     console.error("CaseUp profile load failed:", error);
   }
 }
@@ -1344,11 +1371,16 @@ $("retryProfileButton").addEventListener("click", async () => {
   $("retryProfileButton").disabled = true;
   $("retryProfileButton").textContent = "Повторяем…";
   await loadSignedInProfile(user);
+  $("retryProfileButton").disabled = false;
+  $("retryProfileButton").textContent = "Повторить загрузку";
 });
 onAuthStateChanged(auth, async user => {
   currentUser = user;
+  authInitialized=true;
+  authLoadError="";
   updateMaintenanceUI();
   if (!user) {
+    authProfileLoading=false;authProfileReady=true;
     authCallbackRun++;
     if (userProfileUnsubscribe) { userProfileUnsubscribe(); userProfileUnsubscribe = null; }
     currentUsername = "";
@@ -1360,8 +1392,10 @@ onAuthStateChanged(auth, async user => {
     $("retryProfileButton").style.display = "none";
     showStep("loginStep");
     status("");
+    updateMaintenanceUI();
     return;
   }
+  authProfileReady=false;authProfileLoading=true;updateMaintenanceUI();
   await loadSignedInProfile(user);
 });
 </script>
