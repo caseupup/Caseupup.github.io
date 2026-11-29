@@ -840,16 +840,16 @@ $('openTreasureGame').addEventListener('click',()=>{$('gamesHome').classList.add
 $('backToGames').addEventListener('click',()=>{$('treasure').classList.add('hidden');$('gamesHome').classList.remove('hidden');if(window.caseupCloud?.refreshLeaderboard)window.caseupCloud.refreshLeaderboard()});
 $('brandHome').addEventListener('click',()=>showTab('cases'));$('brandHome').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showTab('cases')}});
 const TREASURE_PHASES=[
- {min:.10,max:.20,color:'#c4ccd5',icon:'⚪️',name:'Обычная',weight:16},
- {min:.21,max:.35,color:'#f2d34f',icon:'🟡',name:'Золотая',weight:15},
- {min:.36,max:.60,color:'#ff963d',icon:'🟠',name:'Огненная',weight:13},
- {min:.61,max:.90,color:'#49d18d',icon:'🟢',name:'Изумрудная',weight:12},
- {min:.91,max:1.10,color:'#42a5ff',icon:'🔵',name:'Сапфировая',weight:10},
- {min:1.11,max:1.65,color:'#b58aff',icon:'🟣',name:'Аметистовая',weight:11},
- {min:1.66,max:2.50,color:'#111827',icon:'⚫️',name:'Тёмная',weight:8},
- {min:2.51,max:3.90,color:'#f05261',icon:'🔴',name:'Кровавая',weight:6},
- {min:3.91,max:5.00,color:'rainbow',icon:'🌈',name:'Радужная',weight:5},
- {min:5.01,max:7.50,color:'#ffe36e',icon:'👑✨',name:'Легендарная',weight:4}
+ {min:.10,max:.20,color:'#c4ccd5',icon:'⚪️',name:'Обычная',weight:17},
+ {min:.21,max:.35,color:'#f2d34f',icon:'🟡',name:'Золотая',weight:16},
+ {min:.36,max:.60,color:'#ff963d',icon:'🟠',name:'Огненная',weight:14},
+ {min:.61,max:.90,color:'#49d18d',icon:'🟢',name:'Изумрудная',weight:13},
+ {min:.91,max:1.10,color:'#42a5ff',icon:'🔵',name:'Сапфировая',weight:11},
+ {min:1.11,max:1.65,color:'#b58aff',icon:'🟣',name:'Аметистовая',weight:10},
+ {min:1.66,max:2.50,color:'#111827',icon:'⚫️',name:'Тёмная',weight:7},
+ {min:2.51,max:3.90,color:'#f05261',icon:'🔴',name:'Кровавая',weight:5},
+ {min:3.91,max:5.00,color:'rainbow',icon:'🌈',name:'Радужная',weight:4},
+ {min:5.01,max:7.50,color:'#ffe36e',icon:'👑✨',name:'Легендарная',weight:3}
 ];
 function chooseTreasurePhase(){
  const total=TREASURE_PHASES.reduce((sum,p)=>sum+p.weight,0);
