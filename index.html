@@ -41,7 +41,7 @@ h2{font-size:19px;margin:0 0 12px}#upgrade>h2,#bonus>h2,#gift>h2{text-align:cent
 .rare-chest-lid{background:linear-gradient(100deg,color-mix(in srgb,var(--case-chest,#a56a2c) 45%,#101722),var(--case-chest,#a56a2c) 40%,color-mix(in srgb,var(--case-chest,#a56a2c) 65%,#f5e1b5));border-color:var(--case-chest,#a56a2c);position:absolute;z-index:3;left:-3px;top:-25px;width:196px;height:58px;border:3px solid #a56a2c;border-radius:48% 48% 9px 9px / 30% 30% 10px 10px;background:linear-gradient(100deg,#663918,#d58b32 20%,#f0bd61 43%,#8c4c1b 66%,#d38a35);box-shadow:inset 0 8px 12px #ffe0a055,0 5px 8px #0007;transform-origin:50% 100%;transform:rotateX(0deg) translateZ(18px);backface-visibility:visible}
 .rare-chest-lid-band{position:absolute;left:calc(50% - 13px);top:0;bottom:0;width:26px;background:linear-gradient(90deg,#8b541e,#f4c66b 45%,#87501e);border-left:2px solid #f6d58a;border-right:2px solid #57300f}
 .rare-reveal.open-chest .rare-chest-lid{animation:rareLidOpen .72s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes rareLidOpen{0%{transform:rotateX(0deg) translateZ(18px)}65%{transform:rotateX(-125deg) translateY(-7px) translateZ(22px)}100%{transform:rotateX(-112deg) translateY(-3px) translateZ(22px)}}
+@keyframes rareLidOpen{0%{transform:rotateX(0deg) translateZ(18px)}65%{transform:rotateX(125deg) translateY(-7px) translateZ(22px)}100%{transform:rotateX(112deg) translateY(-3px) translateZ(22px)}}
 .rare-drop-card{position:absolute;z-index:4;left:50%;top:46%;width:154px;min-height:145px;padding:13px 10px 11px;border:1px solid var(--rare-glow,#f5c451);border-radius:18px;background:linear-gradient(150deg,#26384b,#111b29);box-shadow:0 0 0 1px #fff2,0 0 25px var(--rare-glow,#f5c451),0 0 65px var(--rare-glow,#f5c451);text-align:center;opacity:0;transform:translate(-50%,35px) scale(.35) rotateY(80deg);transform-style:preserve-3d}
 .rare-mini-reel{position:absolute;z-index:5;left:50%;top:53%;width:min(88vw,430px);height:min(22vh,160px);min-height:130px;overflow:hidden;border:1px solid var(--rare-glow,#f5c451);border-radius:15px;background:linear-gradient(180deg,#0c1521f2,#1b2b3df5);box-shadow:0 0 18px var(--rare-glow,#f5c451),0 0 48px color-mix(in srgb,var(--rare-glow,#f5c451) 45%,transparent);opacity:0;transform:translate(-50%,35px) scale(.48);transform-origin:center;pointer-events:none}
 .rare-reveal.reeling .rare-mini-reel{animation:rareReelEmerge .55s cubic-bezier(.16,.85,.25,1) forwards}
@@ -208,7 +208,7 @@ h2{font-size:19px;margin:0 0 12px}#upgrade>h2,#bonus>h2,#gift>h2{text-align:cent
 .rare-chest-body-art{clip-path:inset(34% 0 0 0);transform:translateZ(1px)}
 .rare-chest-lid-art{clip-path:inset(0 0 56% 0);transform-origin:50% 57%;transform:rotateX(0deg) translateZ(2px);}
 .rare-reveal.open-chest .rare-chest-lid-art{animation:rareLidOpen .72s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes rareLidOpen{0%{transform:rotateX(0deg) translateZ(2px)}65%{transform:rotateX(125deg) translateY(-8px) translateZ(12px)}100%{transform:rotateX(112deg) translateY(-4px) translateZ(12px)}}
+@keyframes rareLidOpen{0%{transform:rotateX(0deg) translateZ(2px)}65%{transform:rotateX(-125deg) translateY(-8px) translateZ(12px)}100%{transform:rotateX(-112deg) translateY(-4px) translateZ(12px)}}
 .rare-mini-reel{top:48%;}
 
 
@@ -394,8 +394,8 @@ input,select,textarea{font-size:16px;max-width:100%}
 .rare-reveal.open-chest .rare-chest-lid-art{animation:rareLidOpen .72s cubic-bezier(.2,.8,.2,1) forwards!important}
 @keyframes rareLidOpen{
  0%{transform:rotateX(0deg) translateZ(2px)}
- 65%{transform:rotateX(-125deg) translateY(-8px) translateZ(12px)}
- 100%{transform:rotateX(-112deg) translateY(-4px) translateZ(12px)}
+ 65%{transform:rotateX(125deg) translateY(-8px) translateZ(12px)}
+ 100%{transform:rotateX(112deg) translateY(-4px) translateZ(12px)}
 }
 
 </style></head>
@@ -736,10 +736,8 @@ $('open').addEventListener('click',()=>{
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
    const track=$('reelTrack'),wrap=$('reelWrap'),item=track.children[winner],distance=item.offsetLeft+item.offsetWidth/2-wrap.clientWidth/2;
    const caseDuration=fastCase?2200:8200;
-   const firstPart=caseDuration*.4;
-   track.style.transition=`transform ${firstPart}ms cubic-bezier(.08,.72,.12,1)`;
-   track.style.transform=`translateX(${-distance*.4}px)`;
-   setTimeout(()=>startRareReveal(d,track,distance,caseDuration,openingCaseIndex,runId),firstPart+30);
+   // Run exactly one reel: rare drops use the cinematic mini-reel, regular drops use the main reel.
+   startRareReveal(d,track,distance,caseDuration,openingCaseIndex,runId);
  }));
 });
 $('fastUpgradeToggle').addEventListener('click',()=>{fastUpgrade=!fastUpgrade;$('fastUpgradeToggle').classList.toggle('active',fastUpgrade);$('fastUpgradeToggle').setAttribute('aria-pressed',String(fastUpgrade))});
