@@ -706,13 +706,15 @@ function closeProfileItemPicker(){$('profileItemPicker').classList.add('hidden')
 function renderInventory(){ const pinned=new Set((state.profileItemIds||[]).filter(Boolean).map(String)); $('items').innerHTML=state.inventory.length?state.inventory.map((it,i)=>{const isPinned=pinned.has(String(it.itemId||it.dropId||''));return `<div class="item"><div class="item-main"><span class="item-icon">${iconFor(it.name,it.rarity)}</span><div><span class="rarity ${rarityClass(it.rarity)}">${it.rarity}</span><b>${it.name}</b><span class="muted">${fmt(it.value)} апов</span></div></div>${isPinned?'<span class="pinned-label">Предмет закреплён</span>':`<button class="secondary" data-sell="${i}">Продать</button>`}</div>`}).join(''):'<div class="empty">Инвентарь пока пуст. Открой первый кейс 📦</div>';const sellAll=$('sellAllItems');if(sellAll)sellAll.disabled=!state.inventory.some(it=>!pinned.has(String(it.itemId||it.dropId||'')))||upgradeBusy}
 function renderUpgrade(force=false,preferredIndex=null){
  if(upgradeBusy&&!force)return; // Keep the wheel fixed while it spins; refresh controls between chain steps.
- const previousItem=preferredIndex!==null?(state.inventory[preferredIndex]||null):(selectedUpgradeItemRef||state.inventory[Number($('source').value)]||null);
+ const candidateItem=preferredIndex!==null?(state.inventory[preferredIndex]||null):(selectedUpgradeItemRef||state.inventory[Number($('source').value)]||null);
+ const previousItem=candidateItem&&!isProfilePinned(candidateItem)?candidateItem:null;
  let selectedIndex=-1;
- if(preferredIndex!==null) selectedIndex=state.inventory[preferredIndex]?preferredIndex:-1;
- else if(previousItem) selectedIndex=state.inventory.findIndex(it=>it===previousItem||(previousItem.dropId&&it?.dropId===previousItem.dropId));
- $('source').innerHTML='<option value="">Выбери предмет</option>'+state.inventory.map((it,i)=>`<option value="${i}">${it.rarity} ${it.name} — ${fmt(it.value)}</option>`).join('');
+ if(preferredIndex!==null) selectedIndex=state.inventory[preferredIndex]&&!isProfilePinned(state.inventory[preferredIndex])?preferredIndex:-1;
+ else if(previousItem) selectedIndex=state.inventory.findIndex(it=>!isProfilePinned(it)&&(it===previousItem||(previousItem.dropId&&it?.dropId===previousItem.dropId)||(previousItem.itemId&&it?.itemId===previousItem.itemId)));
+ const availableUpgradeItems=state.inventory.map((it,i)=>({it,i})).filter(x=>x.it&&!isProfilePinned(x.it));
+ $('source').innerHTML='<option value="">Выбери предмет</option>'+availableUpgradeItems.map(({it,i})=>`<option value="${i}">${it.rarity} ${it.name} — ${fmt(it.value)}</option>`).join('');
  if(selectedIndex>=0) $('source').value=String(selectedIndex);
- else if(!previousItem&&state.inventory.length) $('source').value='0';
+ else if(!previousItem&&availableUpgradeItems.length) $('source').value=String(availableUpgradeItems[0].i);
  else $('source').value='';
  const i=$('source').value===''?-1:Number($('source').value),src=i>=0?state.inventory[i]:null;
  if(previousItem&&selectedIndex<0){chosenTarget=null;}
@@ -847,14 +849,14 @@ $('profilePickerClear').addEventListener('click',()=>{state.profileItemIds[profi
 $('profilePickerClose').addEventListener('click',closeProfileItemPicker);
 $('profileItemPicker').addEventListener('click',e=>{if(e.target===$('profileItemPicker'))closeProfileItemPicker()});
 $('items').addEventListener('click',e=>{const b=e.target.closest('[data-sell]');if(!b||upgradeBusy)return;const it=state.inventory[Number(b.dataset.sell)];if(it&&!isProfilePinned(it))requestSellItem(it,'inventory')});
-$('source').addEventListener('change',()=>{if(needleAnimation){needleAnimation.cancel();needleAnimation=null;}selectedUpgradeItemRef=$('source').value===''?null:(state.inventory[Number($('source').value)]||null);chosenTarget=null;$('upgradeResult').textContent='';$('needle').style.transition='none';$('needle').style.transform='rotate(0deg)';renderUpgrade()});
+$('source').addEventListener('change',()=>{if(needleAnimation){needleAnimation.cancel();needleAnimation=null;}const candidate=$('source').value===''?null:(state.inventory[Number($('source').value)]||null);selectedUpgradeItemRef=candidate&&!isProfilePinned(candidate)?candidate:null;if(candidate&&isProfilePinned(candidate)){$('source').value='';}chosenTarget=null;$('upgradeResult').textContent='';$('needle').style.transition='none';$('needle').style.transform='rotate(0deg)';renderUpgrade()});
 $('targets').addEventListener('click',e=>{const b=e.target.closest('[data-target]');if(!b||upgradeBusy)return;if(needleAnimation){needleAnimation.cancel();needleAnimation=null;}const [rarity,name,value]=decodeURIComponent(b.dataset.target).split('|');chosenTarget={rarity,name,value:Number(value)};$('upgradeResult').textContent='';$('needle').style.transition='none';$('needle').style.transform='rotate(0deg)';renderUpgrade()});
 function pickNextTarget(value){return allTargets(value).find(t=>{const c=value/t.value*100;return c>=9&&c<=80})||allTargets(value).find(t=>value/t.value*100<=80)||null}
 function scheduleUpgradeTimer(callback,delay){const id=setTimeout(()=>{upgradeTimers=upgradeTimers.filter(x=>x!==id);callback()},delay);upgradeTimers.push(id);return id}
-function selectMinimumUpgradeItem(){if(!state.inventory.length){selectedUpgradeItemRef=null;return -1}let index=0;for(let i=1;i<state.inventory.length;i++){if((Number(state.inventory[i]?.value)||0)<(Number(state.inventory[index]?.value)||0))index=i}selectedUpgradeItemRef=state.inventory[index];return index}
+function selectMinimumUpgradeItem(){const available=state.inventory.map((it,i)=>({it,i})).filter(x=>x.it&&!isProfilePinned(x.it));if(!available.length){selectedUpgradeItemRef=null;return -1}let best=available[0];for(const entry of available.slice(1)){if((Number(entry.it?.value)||0)<(Number(best.it?.value)||0))best=entry}selectedUpgradeItemRef=best.it;return best.i}
 function interruptUpgradeOnExit(){if(!upgradeBusy)return;if(upgradeTimers.length){upgradeTimers.forEach(clearTimeout);upgradeTimers=[]}if(needleAnimation){needleAnimation.cancel();needleAnimation=null}const needle=$('needle');if(needle){needle.getAnimations?.().forEach(a=>a.cancel());needle.style.animation='none';needle.style.transition='none';needle.style.transform='rotate(0deg)'}$('specialMarker').classList.remove('active');$('successModal').classList.add('hidden');upgradeBusy=false;chainCount=0;chosenTarget=null;selectMinimumUpgradeItem();save();render();}
 function runUpgradeStep(sourceIndex,target,isChain){
- const src=state.inventory[sourceIndex];if(!src||!target){upgradeBusy=false;render();return}
+ const src=state.inventory[sourceIndex];if(!src||isProfilePinned(src)||!target){upgradeBusy=false;chosenTarget=null;selectedUpgradeItemRef=null;render();return}
  const chance=Math.min(80,src.value/target.value*100)*0.95,specialSize=chance>=9?3:0,angle=Math.random()*360;
  const relative=((angle-180)%360+360)%360,delta=Math.min(relative,360-relative),arc=chance*3.6,specialArc=specialSize*3.6;
  const special=specialArc>0&&delta<=specialArc/2,success=delta<=arc/2;
