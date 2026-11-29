@@ -1517,6 +1517,17 @@ onAuthStateChanged(auth, async user => {
   background:transparent !important;
 }
 </style>
+
+<style id="caseup-new-case-size-match-blood">
+/* Match the four newest case artworks to the displayed size of the Blood case. */
+#caseGrid .case[data-case="9"] .case-art,
+#caseGrid .case[data-case="10"] .case-art,
+#caseGrid .case[data-case="11"] .case-art,
+#caseGrid .case[data-case="12"] .case-art{
+  transform:scale(1.18);
+  transform-origin:center center;
+}
+</style>
 </body></html>
 <style id="game-treasure-art-style">
 #openTreasureGame{position:relative;}
