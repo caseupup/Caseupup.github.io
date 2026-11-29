@@ -370,7 +370,69 @@ button, .case, .nav button, .profile-shortcut, .gift-shortcut {
 button:not(:disabled) { cursor: pointer; }
 .case-grid .case { user-select: none; -webkit-user-select: none; }
 
-</style></head>
+</style><style>
+
+/* Restore the previous minimal black CaseUp loading screen */
+.auth-screen.loading-only{
+  z-index:9999!important;
+  position:fixed!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  overflow:hidden!important;
+  background:#000!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.auth-screen.loading-only .auth-card{
+  width:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.auth-screen.loading-only .auth-card>.auth-logo,
+.auth-screen.loading-only .auth-card>.auth-sub,
+.auth-screen.loading-only .auth-small,
+.auth-screen.loading-only .auth-status{display:none!important}
+.auth-screen.loading-only #authLoading{
+  display:block!important;
+  padding:0!important;
+  margin:0!important;
+  text-align:center!important;
+}
+.auth-screen.loading-only #authLoading .auth-logo{
+  font-size:clamp(14px,7.5vw,29px)!important;
+  font-weight:1000!important;
+  letter-spacing:-.07em!important;
+  color:#fff!important;
+  text-shadow:none!important;
+  margin:0!important;
+  line-height:1!important;
+}
+.auth-screen.loading-only #authLoading .auth-logo span{color:#fff!important}
+.auth-screen.loading-only:not(.loading-error) #authLoading .auth-sub,
+.auth-screen.loading-only:not(.loading-error) #authLoading .auth-help,
+.auth-screen.loading-only:not(.loading-error) #authLoading #retryProfileButton{display:none!important}
+.auth-screen.loading-only.loading-error #authLoading .auth-help{
+  display:block!important;
+  color:#ddd!important;
+  font-size:12px!important;
+  margin:12px auto!important;
+  max-width:290px!important;
+}
+.auth-screen.loading-only.loading-error #authLoading #retryProfileButton{
+  display:block!important;
+  margin:12px auto 0!important;
+}
+
+</style>
+</head>
 <body>
 <div class="auth-screen loading-only" id="authScreen">
  <div class="auth-card">
