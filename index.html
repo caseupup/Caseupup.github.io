@@ -424,6 +424,13 @@ input,select,textarea{font-size:16px;max-width:100%}
 .profile-picker-overlay{position:fixed;inset:0;z-index:145;background:#070c14f2;display:grid;place-items:center;padding:16px}.profile-picker-card{width:min(100%,520px);max-height:min(82vh,760px);overflow:auto;background:linear-gradient(145deg,#1b2939,#101925);border:1px solid #40556c;border-radius:18px;padding:16px;box-shadow:0 20px 60px #000b}.profile-picker-card h3{text-align:center;margin:0 0 14px;font-size:18px}.profile-picker-list{display:grid;gap:8px}.profile-picker-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:#1b2939;color:var(--text);text-align:left;cursor:pointer}.profile-picker-item .item-icon{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px}.profile-picker-item .picker-name{font-weight:850;font-size:13px}.profile-picker-item .picker-price{font-size:11px;color:var(--gold)}.profile-picker-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 @media(max-width:390px){.profile-item-slot{width:86px;height:90px}.profile-item-slots{gap:4px}}
 
+
+/* Larger sale-confirmation actions and consistently centered showcase icons */
+#rareSellConfirm .rare-confirm-actions button{min-height:64px;padding:18px 12px;font-size:17px;line-height:1.15;font-weight:950;border-radius:13px;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box}
+#rareSellConfirm .rare-confirm-actions{gap:12px;align-items:stretch}
+.profile-item-slot .slot-icon{width:50px;height:50px;flex:0 0 50px;display:flex;align-items:center;justify-content:center;position:relative;overflow:visible;line-height:0}
+.profile-item-slot .slot-icon img,.profile-item-slot .slot-icon svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;flex:0 0 auto}
+.profile-item-slot .slot-icon .pendant-art{width:100%;height:100%;object-fit:contain;object-position:center}
 </style></head>
 <body>
 <div class="auth-screen" id="authScreen" style="display:none">
