@@ -1579,3 +1579,15 @@ onAuthStateChanged(auth, async user => {
 #openTreasureGame .game-treasure-art{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:88%;height:76%;object-fit:contain;z-index:2;filter:drop-shadow(0 7px 9px #000a);pointer-events:none;}
 #openTreasureGame small{position:relative;z-index:4;}
 </style>
+
+<style id="caseup-artwork-size-balance">
+/* Enlarge item artwork without changing its layout boxes; effects can extend beyond icon bounds. */
+.custom-item-art{transform:scale(1.28);transform-origin:center center;overflow:visible}
+.item-icon,.result-icon,.rare-drop-icon,.rare-mini-item span,.target-icon,.profile-picker-item .item-icon,.profile-item-slot .slot-icon{overflow:visible}
+.reel-item .item-icon .custom-item-art,.drop-card .item-icon .custom-item-art{transform:scale(1.32)}
+.result-icon .custom-item-art,.rare-drop-icon .custom-item-art,.rare-mini-item span .custom-item-art,.target-icon .custom-item-art{transform:scale(1.22)}
+.profile-picker-item .item-icon .custom-item-art,.profile-item-slot .slot-icon .custom-item-art{transform:scale(1.22)}
+/* New cases: larger chest and particles, keeping the card layout intact. */
+#caseGrid .case[data-case="8"] .emoji,#caseGrid .case[data-case="9"] .emoji,#caseGrid .case[data-case="10"] .emoji,#caseGrid .case[data-case="11"] .emoji,#caseGrid .case[data-case="12"] .emoji{height:98px!important;overflow:visible!important}
+#caseGrid .case[data-case="8"] .emoji .case-art,#caseGrid .case[data-case="9"] .emoji .case-art,#caseGrid .case[data-case="10"] .emoji .case-art,#caseGrid .case[data-case="11"] .emoji .case-art,#caseGrid .case[data-case="12"] .emoji .case-art{width:100%!important;height:108px!important;max-width:none!important;padding:0!important;object-fit:contain!important;transform:scale(1.13)!important;transform-origin:center center!important}
+</style>
