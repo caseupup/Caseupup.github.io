@@ -1518,14 +1518,19 @@ onAuthStateChanged(auth, async user => {
 }
 </style>
 
-<style id="caseup-new-case-size-match-blood">
-/* Match the four newest case artworks to the displayed size of the Blood case. */
-#caseGrid .case[data-case="9"] .case-art,
-#caseGrid .case[data-case="10"] .case-art,
-#caseGrid .case[data-case="11"] .case-art,
-#caseGrid .case[data-case="12"] .case-art{
-  transform:scale(1.18);
-  transform-origin:center center;
+
+
+<style id="caseup-five-new-cases-match-cobra">
+#caseGrid .case[data-case="8"] .emoji .case-art,
+#caseGrid .case[data-case="9"] .emoji .case-art,
+#caseGrid .case[data-case="10"] .emoji .case-art,
+#caseGrid .case[data-case="11"] .emoji .case-art,
+#caseGrid .case[data-case="12"] .emoji .case-art{
+  width:100% !important;
+  height:90px !important;
+  padding:3px !important;
+  transform:none !important;
+  object-fit:contain !important;
 }
 </style>
 </body></html>
