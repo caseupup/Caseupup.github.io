@@ -378,6 +378,26 @@ input,select,textarea{font-size:16px;max-width:100%}
   .rare-reveal.revealed .rare-drop-card{animation:rareItemEmerge 1.05s cubic-bezier(.16,.85,.25,1) forwards!important}
 }
 
+
+/* CaseUp: selected case highlight and stable cinematic chest layers */
+.case-grid .case.selected{
+ border:2px solid #31c48d!important;
+ padding:8px 6px!important;
+ background:linear-gradient(145deg,#203c3b,#172b31)!important;
+ box-shadow:0 0 0 1px #31c48d55,0 0 17px #31c48d55!important;
+}
+.rare-reveal-scene{position:relative;z-index:1;isolation:isolate}
+.rare-chest{z-index:1;width:min(86vw,330px);height:auto;aspect-ratio:3/2;max-height:220px;transform-style:preserve-3d}
+.rare-chest-body-art,.rare-chest-lid-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.rare-reveal-stars{position:absolute;z-index:2;inset:0;overflow:visible;pointer-events:none}
+.rare-reveal-stars i{pointer-events:none}
+.rare-reveal.open-chest .rare-chest-lid-art{animation:rareLidOpen .72s cubic-bezier(.2,.8,.2,1) forwards!important}
+@keyframes rareLidOpen{
+ 0%{transform:rotateX(0deg) translateZ(2px)}
+ 65%{transform:rotateX(-125deg) translateY(-8px) translateZ(12px)}
+ 100%{transform:rotateX(-112deg) translateY(-4px) translateZ(12px)}
+}
+
 </style></head>
 <body>
 <div class="auth-screen" id="authScreen" style="display:none">
@@ -472,8 +492,8 @@ input,select,textarea{font-size:16px;max-width:100%}
 </main>
 <div id="rareReveal" class="rare-reveal hidden" aria-hidden="true">
  <div class="rare-reveal-glow" id="rareRevealGlow"></div>
- <div class="rare-reveal-stars" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
  <div class="rare-reveal-scene">
+  <div class="rare-reveal-stars" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
   <div class="rare-chest-shadow"></div>
   <div class="rare-chest" id="rareChest" aria-label="Открывающийся кейс">
    <img class="rare-chest-body-art" id="rareChestBody" alt="" src="" decoding="async">
@@ -637,7 +657,28 @@ function showCaseResult(d,runId=caseRunId){if(runId!==caseRunId)return;spinning=
 function startRareReveal(d,track,finalDistance,caseDuration,openingCaseIndex,runId){
  if(runId!==caseRunId||!hasLiveLastDrop())return;
  const speed=fastCase?0.55:1,delay=ms=>Math.max(1,Math.round(ms*speed));
- const overlay=$('rareReveal'),glow=rarityGlow(d[0]),openingCase=CASES[openingCaseIndex];
+ const openingCase=CASES[openingCaseIndex];
+ const dropIndex=openingCase.drops.findIndex(x=>x[0]===d[0]&&x[1]===d[1]);
+ // Item positions are 0-based here. The earlier cases animate only their final/rarest drop.
+ const cinematicCaseDrops={
+  blood:[7,8,9],       // 8, 9, 10
+  heavenly:[8,9],      // 9, 10
+  blackhole:[9,10],    // 10, 11
+  water:[7,8],         // 8, 9
+  royal:[9,10,11]      // 10, 11, 12
+ };
+ const cinematicIndices=Object.prototype.hasOwnProperty.call(cinematicCaseDrops,openingCase.id)
+  ?cinematicCaseDrops[openingCase.id]
+  :[openingCase.drops.length-1];
+ if(!cinematicIndices.includes(dropIndex)){
+  // Ordinary drops finish the existing reel normally; no cinematic overlay is shown.
+  const remaining=Math.max(1,caseDuration*.6);
+  track.style.transition=`transform ${remaining}ms cubic-bezier(.08,.72,.12,1)`;
+  track.style.transform=`translateX(${-finalDistance}px)`;
+  setTimeout(()=>{if(runId===caseRunId&&hasLiveLastDrop())showCaseResult(d,runId)},remaining+60);
+  return;
+ }
+ const overlay=$('rareReveal'),glow=rarityGlow(d[0]);
  $('rareChestBody').src=CASE_IMAGES[openingCaseIndex]||CASE_IMAGES[0];$('rareChestLid').src=CASE_IMAGES[openingCaseIndex]||CASE_IMAGES[0];
  overlay.style.setProperty('--rare-glow',glow);
  $('rareDropIcon').innerHTML=iconFor(d[1],d[0]);
