@@ -518,9 +518,40 @@ input,select,textarea{font-size:16px;max-width:100%}
 <section id="profile" class="hidden"><h2>👤 Профиль</h2><div class="section profile-card"><div class="profile-avatar-large" id="profileAvatarLarge">CU</div><div class="profile-username" id="profileNickname">@игрок</div><div class="profile-email" id="profileEmail"></div><div class="muted" style="margin-top:17px">Выбери аватарку</div><input id="avatarFileInput" type="file" accept="image/*" hidden><div class="avatar-options" id="avatarOptions"><button class="avatar-option add-avatar" id="addAvatarButton" type="button" aria-label="Добавить свою аватарку">＋</button><button class="avatar-option" data-avatar="default" aria-label="CaseUp">CU</button><button class="avatar-option" data-avatar="🐍">🐍</button><button class="avatar-option" data-avatar="🎮">🎮</button><button class="avatar-option" data-avatar="💎">💎</button><button class="avatar-option" data-avatar="👑">👑</button></div>
 <div class="profile-items-caption">выбери 3 предмета себе в инвентарь</div><div class="profile-item-slots" id="profileItemSlots"><button class="profile-item-slot" type="button" data-profile-slot="0" aria-label="Выбрать предмет 1"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="1" aria-label="Выбрать предмет 2"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="2" aria-label="Выбрать предмет 3"><span class="slot-plus">+</span></button></div>
 <div class="transfer-box"><div class="transfer-title">💵 Передача апов</div><div class="transfer-desc">🔁 Здесь вы можете передать другому игроку свои апы</div><div class="transfer-row"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Количество апов"><input id="transferUsername" type="text" maxlength="17" autocomplete="off" placeholder="Юзернейм"></div><button class="primary transfer-button" id="transferButton" type="button">Передать</button><div class="transfer-status" id="transferStatus"></div></div>
+<div class="stats-title" style="margin:20px 0 12px">🤝 Друзья</div>
+<input id="friendUsernameInput" type="text" maxlength="17" autocomplete="off" placeholder="введи ник друга" style="width:100%;background:#0e1925;color:#fff;border:1px solid #3a5067;border-radius:10px;padding:13px;font-size:15px">
+<button class="primary" id="sendFriendRequestButton" type="button" style="width:100%;min-height:48px;margin-top:9px">Отправить предложение дружить</button>
+<div id="friendSendStatus" class="transfer-status" style="min-height:18px"></div>
+<button class="secondary" id="openFriendsButton" type="button" style="width:100%;margin:2px 0 8px;min-height:48px">🤝 Друзья</button>
 <div class="stats-title">📊 Статистика</div>
 <div class="profile-stats"><div class="profile-stat"><span>💰 Всего выиграно:</span><strong id="statTotalWon">0</strong></div><div class="profile-stat"><span>🪎 Открыто кейсов:</span><strong id="statCasesOpened">0</strong></div><div class="profile-stat"><span>👾 Сыграно игр:</span><strong id="statGamesPlayed">0</strong></div></div>
 <div class="maintenance-card hidden" id="maintenanceAdmin"><h3>🛠️ Техническое обслуживание</h3><p>Когда включено, остальные игроки увидят экран техработ и не смогут пользоваться CaseUp. Твой аккаунт останется доступен.</p><button class="primary" id="maintenanceToggle" type="button">Включить техобслуживание</button><div class="maintenance-state" id="maintenanceStatus">Загрузка статуса…</div></div><div class="profile-actions"><button class="secondary" id="profileLogout" type="button">Выйти из аккаунта</button></div></div></section>
+<section id="friends" class="hidden">
+  <h2 style="text-align:center">🤝 Друзья</h2>
+  <div class="section" style="max-width:620px;margin:0 auto">
+    <button class="primary" id="friendRequestsButton" type="button" style="width:100%;min-height:46px">Предложения дружить</button>
+    <div id="friendRequestsList" style="margin-top:12px"></div>
+    <div class="stats-title" style="margin-top:22px">Ваши друзья</div>
+    <div id="friendsList"></div>
+    <button class="secondary" id="friendsBackButton" type="button" style="width:100%;margin-top:14px">← Назад в профиль</button>
+  </div>
+</section>
+<section id="friendProfile" class="hidden">
+  <h2 style="text-align:center">👤 Профиль игрока</h2>
+  <div class="section profile-card" style="max-width:560px;margin:0 auto">
+    <div class="profile-avatar-large" id="friendProfileAvatar">CU</div>
+    <div class="profile-username" id="friendProfileNickname">@игрок</div>
+    <div class="stats-title">🎁 Подарки в профиле</div>
+    <div id="friendProfileGifts" class="profile-item-slots"></div>
+    <div class="stats-title">📊 Статистика</div>
+    <div class="profile-stats">
+      <div class="profile-stat"><span>💰 Всего выиграно:</span><strong id="friendStatTotalWon">0</strong></div>
+      <div class="profile-stat"><span>🪎 Открыто кейсов:</span><strong id="friendStatCasesOpened">0</strong></div>
+      <div class="profile-stat"><span>👾 Сыграно игр:</span><strong id="friendStatGamesPlayed">0</strong></div>
+    </div>
+    <button class="secondary" id="friendProfileBackButton" type="button" style="width:100%;margin-top:18px">← Назад к друзьям</button>
+  </div>
+</section>
 <div id="logoutConfirm" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="logoutConfirmTitle"><div class="confirm-card"><h3 id="logoutConfirmTitle">❗️ Осторожно</h3><p>Вы точно хотите выйти из своего аккаунта?</p><div class="confirm-actions"><button class="primary" id="confirmLogoutYes" type="button">Да</button><button class="secondary" id="confirmLogoutNo" type="button">Нет</button></div></div></div>
 <div id="sellAllConfirm" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sellAllConfirmTitle"><div class="confirm-card"><h3 id="sellAllConfirmTitle">❗️Осторожно</h3><p>Вы уверены что хотите продать все?</p><div class="confirm-actions"><button class="primary" id="confirmSellAllYes" type="button">Да</button><button class="secondary" id="confirmSellAllNo" type="button">Нет</button></div></div></div>
 <div id="rareSellConfirm" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rareSellConfirmTitle"><div class="confirm-card"><h3 id="rareSellConfirmTitle">❗️ Осторожно</h3><p id="rareSellDescription">Вы точно хотите продать предмет редкости:</p><div class="rare-confirm-item" id="rareConfirmItem"><span class="rare-confirm-icon" id="rareConfirmIcon"></span><div class="rare-confirm-copy"><span class="rarity" id="rareConfirmRarity"></span><b id="rareConfirmName"></b><span class="muted" id="rareConfirmValue"></span></div></div><div class="rare-confirm-actions"><button class="confirm-sell" id="rareConfirmSell" type="button">Продать</button><button class="confirm-cancel" id="rareConfirmCancel" type="button">Отмена</button></div></div></div>
@@ -677,7 +708,7 @@ function cancelCaseSpinOnExit(){
  const track=$('reelTrack');track.style.transition='none';track.style.animation='none';track.style.transform='translateX(0px)';track.classList.remove('idle');
  save();render();idleCaseReel();
 }
-function showTab(tab){if(activeTab==='cases'&&tab!=='cases')cancelCaseSpinOnExit();if(activeTab==='upgrade'&&tab!=='upgrade')interruptUpgradeOnExit();activeTab=tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));['cases','inventory','upgrade','bonus','games','profile'].forEach(x=>$(x).classList.toggle('hidden',x!==tab));$('treasure').classList.add('hidden');if(tab!=='upgrade')$('successModal').classList.add('hidden');if(tab==='cases'&&!spinning&&!hasLiveLastDrop()){lastDrop=null;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');idleCaseReel()}if(tab==='games'){$('gamesHome').classList.remove('hidden');if(window.caseupCloud?.refreshLeaderboard)window.caseupCloud.refreshLeaderboard()}if(tab==='upgrade')renderUpgrade(!upgradeBusy);if(tab==='profile'&&window.caseupRenderProfile)window.caseupRenderProfile();if(tab==='profile')renderStats();window.scrollTo({top:0,behavior:'smooth'})}
+function showTab(tab){if(activeTab==='cases'&&tab!=='cases')cancelCaseSpinOnExit();if(activeTab==='upgrade'&&tab!=='upgrade')interruptUpgradeOnExit();activeTab=tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));['cases','inventory','upgrade','bonus','games','profile','friends','friendProfile'].forEach(x=>$(x).classList.toggle('hidden',x!==tab));$('treasure').classList.add('hidden');if(tab!=='upgrade')$('successModal').classList.add('hidden');if(tab==='cases'&&!spinning&&!hasLiveLastDrop()){lastDrop=null;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');idleCaseReel()}if(tab==='games'){$('gamesHome').classList.remove('hidden');if(window.caseupCloud?.refreshLeaderboard)window.caseupCloud.refreshLeaderboard()}if(tab==='upgrade')renderUpgrade(!upgradeBusy);if(tab==='profile'&&window.caseupRenderProfile)window.caseupRenderProfile();if(tab==='profile')renderStats();window.scrollTo({top:0,behavior:'smooth'})}
 function render(){ensureStats();ensureInventoryItemIds();$('balance').textContent=fmt(state.balance);renderCases();renderInventory();renderProfileItemSlots();renderUpgrade();renderStats();const wait=86400000-(Date.now()-(state.bonusAt||0));$('claim').disabled=wait>0;$('bonusStatus').textContent=wait>0?'Следующий бонус через '+Math.floor(wait/3600000)+' ч. '+Math.floor(wait%3600000/60000)+' мин.':'Бонус доступен!'}
 const CASE_IMAGES = [
   'data:image/webp;base64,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',
@@ -1005,7 +1036,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, runTransaction, serverTimestamp,
-  collection, query, orderBy, limit, getDocs, onSnapshot
+  collection, query, orderBy, limit, getDocs, onSnapshot, where, updateDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -1504,6 +1535,153 @@ $("retryProfileButton").addEventListener("click", async () => {
   $("retryProfileButton").disabled = false;
   $("retryProfileButton").textContent = "Повторить загрузку";
 });
+
+// CaseUp friends: requests, 24-hour retry cooldown, friend list and read-only public profiles.
+const FRIEND_REQUESTS = "friendRequests";
+const FRIEND_LINKS = "friendLinks";
+const FRIEND_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+let openedFriendPageFrom = "profile";
+
+function friendEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+}
+function friendRequestId(fromUid, toUid) { return `${fromUid}_${toUid}`; }
+function friendLinkId(ownerUid, friendUid) { return `${ownerUid}_${friendUid}`; }
+function friendNotice(host, message, isError=false) {
+  if (!host) return;
+  host.innerHTML = `<div class="muted ${isError ? "fail-text" : "success-text"}" style="text-align:center;padding:10px">${friendEscape(message)}</div>`;
+}
+async function getMyFriendLinks() {
+  const snap = await getDocs(query(collection(db, FRIEND_LINKS), where("ownerUid", "==", currentUser.uid)));
+  return snap.docs.map(d => ({ id:d.id, ...d.data() }));
+}
+async function renderFriendRequests() {
+  const host = $("friendRequestsList");
+  if (!currentUser) return friendNotice(host, "Войди в аккаунт, чтобы пользоваться друзьями.", true);
+  host.innerHTML = '<div class="muted" style="text-align:center;padding:12px">Загружаем предложения…</div>';
+  try {
+    const snap = await getDocs(query(collection(db, FRIEND_REQUESTS), where("toUid", "==", currentUser.uid)));
+    const pending = snap.docs.map(d => ({id:d.id,...d.data()})).filter(x => x.status === "pending");
+    if (!pending.length) return friendNotice(host, "Новых предложений пока нет.");
+    host.innerHTML = pending.map((r,i) => `<div class="section" style="padding:12px;margin:8px 0">
+      <div style="font-size:13px;font-weight:800;margin-bottom:10px">${i+1}) <button type="button" class="secondary" data-request-profile="${friendEscape(r.fromUid)}" style="padding:3px 7px;display:inline;font-size:13px">@${friendEscape(r.fromUsername || "игрок")}</button> отправил вам предложение дружить</div>
+      <div class="actions" style="margin-top:0"><button class="primary" data-friend-accept="${friendEscape(r.id)}">✅ Принять</button><button class="secondary" data-friend-decline="${friendEscape(r.id)}">❌ Отменить</button></div>
+    </div>`).join("");
+    host.querySelectorAll("[data-request-profile]").forEach(b=>b.addEventListener("click",()=>openFriendProfile(b.dataset.requestProfile)));
+    host.querySelectorAll("[data-friend-accept]").forEach(b=>b.addEventListener("click",()=>respondFriendRequest(b.dataset.friendAccept,true)));
+    host.querySelectorAll("[data-friend-decline]").forEach(b=>b.addEventListener("click",()=>respondFriendRequest(b.dataset.friendDecline,false)));
+  } catch(error) {
+    console.error("Friend requests load failed:",error);
+    friendNotice(host,"Не удалось загрузить предложения. Возможно, нужно обновить правила Firestore.",true);
+  }
+}
+async function renderFriendsList() {
+  const host = $("friendsList");
+  if (!currentUser) return friendNotice(host,"Войди в аккаунт, чтобы пользоваться друзьями.",true);
+  host.innerHTML = '<div class="muted" style="text-align:center;padding:12px">Загружаем друзей…</div>';
+  try {
+    const links = await getMyFriendLinks();
+    if (!links.length) return friendNotice(host,"Пока нет друзей. Отправь кому-нибудь предложение!");
+    const rows = await Promise.all(links.map(async link=>{
+      const snap=await getDoc(doc(db,"users",link.friendUid));
+      return snap.exists()?{uid:link.friendUid,username:snap.data().username||link.friendUsername||"игрок"}:null;
+    }));
+    const valid=rows.filter(Boolean);
+    if(!valid.length)return friendNotice(host,"Пока нет друзей.");
+    host.innerHTML=valid.map((f,i)=>`<button class="secondary" data-open-friend="${friendEscape(f.uid)}" style="width:100%;text-align:left;margin:5px 0;padding:13px"> ${i+1}. @${friendEscape(f.username)}</button>`).join("");
+    host.querySelectorAll("[data-open-friend]").forEach(b=>b.addEventListener("click",()=>openFriendProfile(b.dataset.openFriend)));
+  }catch(error){
+    console.error("Friends list load failed:",error);
+    friendNotice(host,"Не удалось загрузить список друзей. Возможно, нужно обновить правила Firestore.",true);
+  }
+}
+async function respondFriendRequest(requestId, accept) {
+  try {
+    const ref=doc(db,FRIEND_REQUESTS,requestId), snap=await getDoc(ref);
+    if(!snap.exists()||snap.data().toUid!==currentUser?.uid||snap.data().status!=="pending")throw new Error("Предложение уже недоступно.");
+    const request=snap.data();
+    if(accept){
+      await Promise.all([
+        setDoc(doc(db,FRIEND_LINKS,friendLinkId(currentUser.uid,request.fromUid)),{ownerUid:currentUser.uid,friendUid:request.fromUid,friendUsername:request.fromUsername||"",createdAt:serverTimestamp()}),
+        setDoc(doc(db,FRIEND_LINKS,friendLinkId(request.fromUid,currentUser.uid)),{ownerUid:request.fromUid,friendUid:currentUser.uid,friendUsername:currentUsername,createdAt:serverTimestamp()}),
+        updateDoc(ref,{status:"accepted",respondedAt:serverTimestamp()})
+      ]);
+    }else{
+      await updateDoc(ref,{status:"declined",respondedAt:serverTimestamp(),declinedAtMs:Date.now()});
+    }
+    await renderFriendRequests(); await renderFriendsList();
+  }catch(error){
+    console.error("Friend request response failed:",error);
+    alert(error.message||"Не удалось обработать предложение. Проверь правила Firestore.");
+  }
+}
+async function sendFriendRequest() {
+  const input=$("friendUsernameInput"), status=$("friendSendStatus"), raw=input.value.trim().replace(/^@/,"");
+  if(!currentUser||!currentUsername){friendNotice(status,"Сначала войдите в аккаунт.",true);return;}
+  if(!validUsername(raw)){friendNotice(status,"Введи корректный ник: 3–16 символов, латиница, цифры или _.",true);return;}
+  if(raw.toLowerCase()===currentUsername.toLowerCase()){friendNotice(status,"Нельзя отправить предложение самому себе.",true);return;}
+  const btn=$("sendFriendRequestButton");btn.disabled=true;btn.textContent="Отправляем…";
+  try{
+    const nameSnap=await getDoc(doc(db,"usernames",raw.toLowerCase()));
+    if(!nameSnap.exists()){friendNotice(status,"Такого пользователя не существует.",true);return;}
+    const targetUid=nameSnap.data().uid;
+    if(!targetUid||targetUid===currentUser.uid){friendNotice(status,"Такого пользователя не существует.",true);return;}
+    const [existingFriend,requestSnap]=await Promise.all([
+      getDoc(doc(db,FRIEND_LINKS,friendLinkId(currentUser.uid,targetUid))),
+      getDoc(doc(db,FRIEND_REQUESTS,friendRequestId(currentUser.uid,targetUid)))
+    ]);
+    if(existingFriend.exists()){friendNotice(status,"Вы уже друзья.",true);return;}
+    if(requestSnap.exists()){
+      const old=requestSnap.data();
+      if(old.status==="pending"){friendNotice(status,"Предложение этому пользователю уже отправлено.",true);return;}
+      if(old.status==="declined"){
+        const elapsed=Date.now()-Number(old.declinedAtMs||0);
+        if(elapsed<FRIEND_COOLDOWN_MS){
+          const hours=Math.ceil((FRIEND_COOLDOWN_MS-elapsed)/3600000);
+          friendNotice(status,`Повторно отправить предложение можно через ${hours} ч.`,true);return;
+        }
+      }else if(old.status==="accepted"){friendNotice(status,"Вы уже друзья.",true);return;}
+    }
+    await setDoc(doc(db,FRIEND_REQUESTS,friendRequestId(currentUser.uid,targetUid)),{
+      fromUid:currentUser.uid,toUid:targetUid,fromUsername:currentUsername,toUsername:raw,
+      status:"pending",createdAt:serverTimestamp(),createdAtMs:Date.now(),declinedAtMs:0
+    });
+    input.value="";friendNotice(status,`Предложение дружить отправлено игроку @${raw}!`);
+  }catch(error){
+    console.error("Friend request send failed:",error);
+    friendNotice(status,"Не удалось отправить предложение. Возможно, нужно обновить правила Firestore.",true);
+  }finally{btn.disabled=false;btn.textContent="Отправить предложение дружить";}
+}
+async function openFriendProfile(uid) {
+  try{
+    const snap=await getDoc(doc(db,"users",uid));
+    if(!snap.exists())throw new Error("Профиль пользователя не найден.");
+    const data=snap.data(), friendState=data.state||{}, stats=friendState.stats||{};
+    $("friendProfileNickname").textContent="@"+(data.username||"игрок");
+    $("friendProfileAvatar").innerHTML=avatarHTML(data.avatar||"default",data.avatarImage||"");
+    $("friendStatTotalWon").textContent=fmt(Number(stats.totalWon)||0);
+    $("friendStatCasesOpened").textContent=fmt(Number(stats.casesOpened)||0);
+    $("friendStatGamesPlayed").textContent=fmt(Number(stats.gamesPlayed)||0);
+    const ids=Array.isArray(friendState.profileItemIds)?friendState.profileItemIds:[];
+    const inventory=Array.isArray(friendState.inventory)?friendState.inventory:[];
+    const gifts=$("friendProfileGifts");
+    gifts.innerHTML=ids.slice(0,3).map(id=>{
+      const item=inventory.find(x=>String(x.itemId||x.dropId)===String(id));
+      return item?`<div class="profile-stat" style="justify-content:center;text-align:center">${friendEscape(item.name||"Подарок")}</div>`:'<div class="profile-stat" style="justify-content:center">Пусто</div>';
+    }).join("")||'<div class="muted">Нет прикреплённых подарков</div>';
+    showTab("friendProfile");
+  }catch(error){console.error("Public profile load failed:",error);alert(error.message||"Не удалось открыть профиль. Проверь доступ к профилям в Firestore.");}
+}
+$("openFriendsButton").addEventListener("click",async()=>{
+  if(!currentUser){alert("Сначала войди в аккаунт.");return;}
+  $("friendUsernameInput").value="";$("friendSendStatus").textContent="";
+  openedFriendPageFrom="profile";showTab("friends");await Promise.all([renderFriendRequests(),renderFriendsList()]);
+});
+$("friendRequestsButton").addEventListener("click",renderFriendRequests);
+$("sendFriendRequestButton").addEventListener("click",sendFriendRequest);
+$("friendsBackButton").addEventListener("click",()=>showTab("profile"));
+$("friendProfileBackButton").addEventListener("click",()=>showTab("friends"));
+
 onAuthStateChanged(auth, async user => {
   currentUser = user;
   authInitialized=true;
