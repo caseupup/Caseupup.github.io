@@ -1296,6 +1296,7 @@ async function createOrLoadProfile(user, loadRun = null) {
       throw new Error("В облачном профиле не найдено сохранение игры. Доступ к временному профилю заблокирован.");
     }
     if (window.caseupApplyCloudState) window.caseupApplyCloudState(data.state);
+    await syncPublicProfile(data.state);
     window.caseupRenderProfile();
     // Сначала открываем профиль. Синхронизация таблицы не должна задерживать вход.
     if (loadRun !== null && loadRun !== authCallbackRun) return;
@@ -1333,6 +1334,7 @@ async function saveNewProfile() {
     paintAvatar();
     const profile = await getDoc(userRef);
     if (profile.exists() && profile.data().state && window.caseupApplyCloudState) window.caseupApplyCloudState(profile.data().state);
+    await syncPublicProfile(profile.exists() ? profile.data().state : localState);
     window.caseupRenderProfile();
     $("authScreen").style.display = "none";
     status("");
@@ -1394,7 +1396,7 @@ document.querySelectorAll("[data-avatar]").forEach(button => button.addEventList
   const chosen = button.dataset.avatar;
   if (!AVATARS.includes(chosen) || !currentUser || !currentUsername) return;
   currentAvatar = chosen; currentAvatarImage = ""; paintAvatar();
-  try { await setDoc(doc(db, "users", currentUser.uid), { avatar: chosen, avatarImage: "", updatedAt: serverTimestamp() }, { merge: true }); }
+  try { await setDoc(doc(db, "users", currentUser.uid), { avatar: chosen, avatarImage: "", updatedAt: serverTimestamp() }, { merge: true }); await syncPublicProfile(); }
   catch (error) { status("Не удалось сохранить аватарку. Проверь интернет.", true); }
 }));
 $("addAvatarButton").addEventListener("click", () => $("avatarFileInput").click());
@@ -1411,6 +1413,7 @@ $("avatarFileInput").addEventListener("change", async e => {
     if(compressed.length>700000)throw new Error("Не удалось уменьшить изображение до нужного размера.");
     currentAvatarImage=compressed;paintAvatar();
     await setDoc(doc(db,"users",currentUser.uid),{avatar:"default",avatarImage:compressed,updatedAt:serverTimestamp()},{merge:true});
+    await syncPublicProfile();
     status("Аватарка сохранена!");
   }catch(error){status("Не удалось сохранить фотографию. "+(error.message||"Проверь подключение."),true)}
   finally{e.target.value=""}
@@ -1446,6 +1449,7 @@ window.caseupCloud = {
         const user = auth.currentUser;
         if (!user || !user.emailVerified || !currentUsername) return;
         await setDoc(doc(db, "users", user.uid), { state: snapshot, updatedAt: serverTimestamp() }, { merge: true });
+        await syncPublicProfile(snapshot);
         await this.syncLeaderboard(snapshot);
         await this.refreshLeaderboard();
       } catch (error) {
@@ -1460,6 +1464,7 @@ window.caseupCloud = {
     clearTimeout(cloudTimer);
     const snapshot = JSON.parse(JSON.stringify(value));
     await setDoc(doc(db, "users", user.uid), { state: snapshot, updatedAt: serverTimestamp() }, { merge: true });
+    await syncPublicProfile(snapshot);
     await this.syncLeaderboard(snapshot);
     return true;
   },
@@ -1547,6 +1552,43 @@ function friendEscape(value) {
 }
 function friendRequestId(fromUid, toUid) { return `${fromUid}_${toUid}`; }
 function friendLinkId(ownerUid, friendUid) { return `${ownerUid}_${friendUid}`; }
+
+// Publish only information intentionally shown on a public friend profile.
+// Private account fields and the full inventory stay inside users/{uid}.
+async function syncPublicProfile(stateOverride = null) {
+  const user = auth.currentUser || currentUser;
+  if (!user || !currentUsername) return;
+  try {
+    let state = stateOverride;
+    if (!state) {
+      const privateSnap = await getDoc(doc(db, "users", user.uid));
+      state = privateSnap.exists() ? (privateSnap.data().state || {}) : {};
+    }
+    const sourceStats = state?.stats || {};
+    const ids = Array.isArray(state?.profileItemIds) ? state.profileItemIds.slice(0, 3) : [];
+    const inventory = Array.isArray(state?.inventory) ? state.inventory : [];
+    const profileItems = ids.map(id => {
+      const item = inventory.find(x => String(x.itemId || x.dropId) === String(id));
+      return item ? { itemId: String(item.itemId || item.dropId || id), name: String(item.name || "Подарок") } : null;
+    }).filter(Boolean);
+    await setDoc(doc(db, "publicProfiles", user.uid), {
+      uid: user.uid,
+      username: currentUsername,
+      avatar: currentAvatar || "default",
+      avatarImage: currentAvatarImage || "",
+      stats: {
+        totalWon: Math.max(0, Number(sourceStats.totalWon) || 0),
+        casesOpened: Math.max(0, Number(sourceStats.casesOpened) || 0),
+        gamesPlayed: Math.max(0, Number(sourceStats.gamesPlayed) || 0)
+      },
+      profileItems,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch (error) {
+    console.warn("Public profile sync failed:", error);
+  }
+}
+
 function friendNotice(host, message, isError=false) {
   if (!host) return;
   host.innerHTML = `<div class="muted ${isError ? "fail-text" : "success-text"}" style="text-align:center;padding:10px">${friendEscape(message)}</div>`;
@@ -1583,7 +1625,7 @@ async function renderFriendsList() {
     const links = await getMyFriendLinks();
     if (!links.length) return friendNotice(host,"Пока нет друзей. Отправь кому-нибудь предложение!");
     const rows = await Promise.all(links.map(async link=>{
-      const snap=await getDoc(doc(db,"users",link.friendUid));
+      const snap=await getDoc(doc(db,"publicProfiles",link.friendUid));
       return snap.exists()?{uid:link.friendUid,username:snap.data().username||link.friendUsername||"игрок"}:null;
     }));
     const valid=rows.filter(Boolean);
@@ -1654,21 +1696,19 @@ async function sendFriendRequest() {
 }
 async function openFriendProfile(uid) {
   try{
-    const snap=await getDoc(doc(db,"users",uid));
-    if(!snap.exists())throw new Error("Профиль пользователя не найден.");
-    const data=snap.data(), friendState=data.state||{}, stats=friendState.stats||{};
+    const snap=await getDoc(doc(db,"publicProfiles",uid));
+    if(!snap.exists())throw new Error("Публичный профиль ещё не создан. Попроси друга зайти в CaseUp и обновить профиль.");
+    const data=snap.data(), stats=data.stats||{};
     $("friendProfileNickname").textContent="@"+(data.username||"игрок");
     $("friendProfileAvatar").innerHTML=avatarHTML(data.avatar||"default",data.avatarImage||"");
     $("friendStatTotalWon").textContent=fmt(Number(stats.totalWon)||0);
     $("friendStatCasesOpened").textContent=fmt(Number(stats.casesOpened)||0);
     $("friendStatGamesPlayed").textContent=fmt(Number(stats.gamesPlayed)||0);
-    const ids=Array.isArray(friendState.profileItemIds)?friendState.profileItemIds:[];
-    const inventory=Array.isArray(friendState.inventory)?friendState.inventory:[];
+    const profileItems=Array.isArray(data.profileItems)?data.profileItems:[];
     const gifts=$("friendProfileGifts");
-    gifts.innerHTML=ids.slice(0,3).map(id=>{
-      const item=inventory.find(x=>String(x.itemId||x.dropId)===String(id));
-      return item?`<div class="profile-stat" style="justify-content:center;text-align:center">${friendEscape(item.name||"Подарок")}</div>`:'<div class="profile-stat" style="justify-content:center">Пусто</div>';
-    }).join("")||'<div class="muted">Нет прикреплённых подарков</div>';
+    gifts.innerHTML=profileItems.slice(0,3).map(item=>
+      `<div class="profile-stat" style="justify-content:center;text-align:center">${friendEscape(item.name||"Подарок")}</div>`
+    ).join("")||'<div class="muted">Нет прикреплённых подарков</div>';
     showTab("friendProfile");
   }catch(error){console.error("Public profile load failed:",error);alert(error.message||"Не удалось открыть профиль. Проверь доступ к профилям в Firestore.");}
 }
