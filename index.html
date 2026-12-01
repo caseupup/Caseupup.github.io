@@ -518,6 +518,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <section id="profile" class="hidden"><h2>👤 Профиль</h2><div class="section profile-card"><div class="profile-avatar-large" id="profileAvatarLarge">CU</div><div class="profile-username" id="profileNickname">@игрок</div><div class="profile-email" id="profileEmail"></div><div class="muted" style="margin-top:17px">Выбери аватарку</div><input id="avatarFileInput" type="file" accept="image/*" hidden><div class="avatar-options" id="avatarOptions"><button class="avatar-option add-avatar" id="addAvatarButton" type="button" aria-label="Добавить свою аватарку">＋</button><button class="avatar-option" data-avatar="default" aria-label="CaseUp">CU</button><button class="avatar-option" data-avatar="🐍">🐍</button><button class="avatar-option" data-avatar="🎮">🎮</button><button class="avatar-option" data-avatar="💎">💎</button><button class="avatar-option" data-avatar="👑">👑</button></div>
 <div class="profile-items-caption">выбери 3 предмета себе в инвентарь</div><div class="profile-item-slots" id="profileItemSlots"><button class="profile-item-slot" type="button" data-profile-slot="0" aria-label="Выбрать предмет 1"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="1" aria-label="Выбрать предмет 2"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="2" aria-label="Выбрать предмет 3"><span class="slot-plus">+</span></button></div>
 <div class="transfer-box"><div class="transfer-title">💵 Передача апов</div><div class="transfer-desc">🔁 Здесь вы можете передать другому игроку свои апы</div><div class="transfer-row"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Количество апов"><input id="transferUsername" type="text" maxlength="17" autocomplete="off" placeholder="Юзернейм"></div><button class="primary transfer-button" id="transferButton" type="button">Передать</button><div class="transfer-status" id="transferStatus"></div></div>
+<div class="maintenance-card hidden" id="ownerGrantAdmin" style="border-color:#315f54;background:linear-gradient(145deg,#172e2a,#111f1d)"><h3>🎁 Выдать апы</h3><p>Выдача апов на свой аккаунт. Доступно только владельцу CaseUp.</p><input id="ownerGrantAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Сколько апов выдать" style="width:100%;box-sizing:border-box;background:#0e1925;color:#fff;border:1px solid #3a6659;border-radius:10px;padding:12px;font-size:15px"><button class="primary" id="ownerGrantButton" type="button" style="width:100%;margin-top:10px">Выдать</button><div class="maintenance-state" id="ownerGrantStatus" style="color:#7ee0b6"></div></div>
 <div class="stats-title" style="margin:20px 0 12px">🤝 Друзья</div>
 <input id="friendUsernameInput" type="text" maxlength="17" autocomplete="off" placeholder="введи ник друга" style="width:100%;background:#0e1925;color:#fff;border:1px solid #3a5067;border-radius:10px;padding:13px;font-size:15px">
 <button class="primary" id="sendFriendRequestButton" type="button" style="width:100%;min-height:48px;margin-top:9px">Отправить предложение дружить</button>
@@ -1082,7 +1083,7 @@ const AVATARS = ["default", "🐍", "🎮", "💎", "👑"];
 startMaintenanceListener();
 function avatarHTML(value,image=""){ if(image)return `<img src="${image}" alt="Аватар">`;return value === "default" ? '<span class="avatar-mark">CU</span>' : value; }
 function paintAvatar(){ $("headerAvatar").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); $("profileAvatarLarge").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); document.querySelectorAll("[data-avatar]").forEach(b=>b.classList.toggle("selected",!currentAvatarImage&&b.dataset.avatar===currentAvatar)); }
-window.caseupRenderProfile = function(){ $("profileNickname").textContent = currentUsername ? "@"+currentUsername : "Профиль"; $("profileEmail").textContent = currentUser?.email || ""; paintAvatar(); renderProfileItemSlots(); const admin=$("maintenanceAdmin"); if(admin)admin.classList.toggle("hidden",currentUser?.uid!==CASEUP_OWNER_UID); updateMaintenanceUI(); };
+window.caseupRenderProfile = function(){ $("profileNickname").textContent = currentUsername ? "@"+currentUsername : "Профиль"; $("profileEmail").textContent = currentUser?.email || ""; paintAvatar(); renderProfileItemSlots(); const owner=currentUser?.uid===CASEUP_OWNER_UID; const admin=$("maintenanceAdmin"),grant=$("ownerGrantAdmin"); if(admin)admin.classList.toggle("hidden",!owner); if(grant)grant.classList.toggle("hidden",!owner); updateMaintenanceUI(); };
 function updateMaintenanceUI(){
  const owner=currentUser?.uid===CASEUP_OWNER_UID;
  const gate=$("maintenanceGate"),title=$("maintenanceGateTitle"),message=$("maintenanceGateText");
@@ -1099,8 +1100,9 @@ function updateMaintenanceUI(){
  }else{
   gate.classList.add("hidden");$("retryProfileButton").style.display="none";
  }
- const admin=$("maintenanceAdmin"),button=$("maintenanceToggle"),status=$("maintenanceStatus");
+ const admin=$("maintenanceAdmin"),button=$("maintenanceToggle"),status=$("maintenanceStatus"),grant=$("ownerGrantAdmin");
  if(admin&&button&&status){admin.classList.toggle("hidden",!owner);button.textContent=maintenanceEnabled?"Выключить техобслуживание":"Включить техобслуживание";button.disabled=!maintenanceLoaded;status.textContent=maintenanceLoaded?(maintenanceEnabled?"Сейчас сайт закрыт для остальных игроков.":"Сайт открыт для всех игроков."):maintenanceError?"Не удалось загрузить статус — проверь Rules и интернет.":"Загрузка статуса…";}
+ if(grant)grant.classList.toggle("hidden",!owner);
 }
 function startMaintenanceListener(){
  if(maintenanceUnsubscribe)return;
@@ -1109,6 +1111,24 @@ function startMaintenanceListener(){
  maintenanceUnsubscribe=onSnapshot(doc(db,"appConfig","maintenance"),snap=>{maintenanceEnabled=!!(snap.exists()&&snap.data().enabled===true);maintenanceLoaded=true;maintenanceError=false;updateMaintenanceUI();},error=>{console.error("Maintenance status read failed:",error);maintenanceLoaded=false;maintenanceError=true;updateMaintenanceUI();});
 }
 $("maintenanceToggle").addEventListener("click",async()=>{if(currentUser?.uid!==CASEUP_OWNER_UID)return;const button=$("maintenanceToggle"),next=!maintenanceEnabled;button.disabled=true;button.textContent="Сохраняем…";try{await setDoc(doc(db,"appConfig","maintenance"),{enabled:next,updatedAt:serverTimestamp(),updatedBy:CASEUP_OWNER_UID},{merge:true});}catch(error){console.error("Maintenance update failed:",error);$("maintenanceStatus").textContent=error?.code==="permission-denied"?"Firebase Rules не разрешили изменение. Нужно добавить правило для appConfig/maintenance.":"Не удалось сохранить настройку. Проверь интернет.";button.disabled=false;button.textContent=maintenanceEnabled?"Выключить техобслуживание":"Включить техобслуживание";}});
+$("ownerGrantButton").addEventListener("click",async()=>{
+ if(currentUser?.uid!==CASEUP_OWNER_UID){$("ownerGrantStatus").textContent="Нет доступа.";return;}
+ const input=$("ownerGrantAmount"),button=$("ownerGrantButton"),statusEl=$("ownerGrantStatus"),amount=Number(input.value);
+ if(!Number.isSafeInteger(amount)||amount<=0){statusEl.textContent="Введи целое число апов больше нуля.";return;}
+ const previousBalance=state.balance;
+ if(!Number.isSafeInteger(previousBalance+amount)){statusEl.textContent="Слишком большое число для баланса.";return;}
+ button.disabled=true;button.textContent="Выдаём…";statusEl.textContent="Сохраняем новый баланс…";
+ state.balance=previousBalance+amount;render();
+ try{
+  if(!window.caseupCloud?.saveStateImmediate)throw new Error("Облачное сохранение пока недоступно. Обнови страницу и попробуй снова.");
+  const saved=await window.caseupCloud.saveStateImmediate(state);
+  if(saved!==true)throw new Error("Не удалось подтвердить сохранение. Проверь вход в аккаунт.");
+  input.value="";statusEl.textContent=`Успешно выдано ${fmt(amount)} апов!`;
+ }catch(error){
+  state.balance=previousBalance;render();statusEl.textContent=error?.code==="permission-denied"?"Firebase Rules запретили сохранение баланса владельца.":(error.message||"Не удалось выдать апы. Проверь интернет.");
+  console.error("Owner self-grant failed:",error);
+ }finally{button.disabled=false;button.textContent="Выдать";}
+});
 function transferStatus(message,error=false){const el=$('transferStatus');if(!el)return;el.textContent=message;el.className='transfer-status'+(error?' error':message?' success':'')}
 // Вставь сюда публичный URL опубликованного Cloudflare Worker.
 const TRANSFER_WORKER_URL = "https://caseup-transfer.pasamotylev-com.workers.dev";
@@ -1296,7 +1316,6 @@ async function createOrLoadProfile(user, loadRun = null) {
       throw new Error("В облачном профиле не найдено сохранение игры. Доступ к временному профилю заблокирован.");
     }
     if (window.caseupApplyCloudState) window.caseupApplyCloudState(data.state);
-    await syncPublicProfile(data.state);
     window.caseupRenderProfile();
     // Сначала открываем профиль. Синхронизация таблицы не должна задерживать вход.
     if (loadRun !== null && loadRun !== authCallbackRun) return;
@@ -1334,7 +1353,6 @@ async function saveNewProfile() {
     paintAvatar();
     const profile = await getDoc(userRef);
     if (profile.exists() && profile.data().state && window.caseupApplyCloudState) window.caseupApplyCloudState(profile.data().state);
-    await syncPublicProfile(profile.exists() ? profile.data().state : localState);
     window.caseupRenderProfile();
     $("authScreen").style.display = "none";
     status("");
@@ -1396,7 +1414,7 @@ document.querySelectorAll("[data-avatar]").forEach(button => button.addEventList
   const chosen = button.dataset.avatar;
   if (!AVATARS.includes(chosen) || !currentUser || !currentUsername) return;
   currentAvatar = chosen; currentAvatarImage = ""; paintAvatar();
-  try { await setDoc(doc(db, "users", currentUser.uid), { avatar: chosen, avatarImage: "", updatedAt: serverTimestamp() }, { merge: true }); await syncPublicProfile(); }
+  try { await setDoc(doc(db, "users", currentUser.uid), { avatar: chosen, avatarImage: "", updatedAt: serverTimestamp() }, { merge: true }); }
   catch (error) { status("Не удалось сохранить аватарку. Проверь интернет.", true); }
 }));
 $("addAvatarButton").addEventListener("click", () => $("avatarFileInput").click());
@@ -1413,7 +1431,6 @@ $("avatarFileInput").addEventListener("change", async e => {
     if(compressed.length>700000)throw new Error("Не удалось уменьшить изображение до нужного размера.");
     currentAvatarImage=compressed;paintAvatar();
     await setDoc(doc(db,"users",currentUser.uid),{avatar:"default",avatarImage:compressed,updatedAt:serverTimestamp()},{merge:true});
-    await syncPublicProfile();
     status("Аватарка сохранена!");
   }catch(error){status("Не удалось сохранить фотографию. "+(error.message||"Проверь подключение."),true)}
   finally{e.target.value=""}
@@ -1449,7 +1466,6 @@ window.caseupCloud = {
         const user = auth.currentUser;
         if (!user || !user.emailVerified || !currentUsername) return;
         await setDoc(doc(db, "users", user.uid), { state: snapshot, updatedAt: serverTimestamp() }, { merge: true });
-        await syncPublicProfile(snapshot);
         await this.syncLeaderboard(snapshot);
         await this.refreshLeaderboard();
       } catch (error) {
@@ -1464,7 +1480,6 @@ window.caseupCloud = {
     clearTimeout(cloudTimer);
     const snapshot = JSON.parse(JSON.stringify(value));
     await setDoc(doc(db, "users", user.uid), { state: snapshot, updatedAt: serverTimestamp() }, { merge: true });
-    await syncPublicProfile(snapshot);
     await this.syncLeaderboard(snapshot);
     return true;
   },
@@ -1552,43 +1567,6 @@ function friendEscape(value) {
 }
 function friendRequestId(fromUid, toUid) { return `${fromUid}_${toUid}`; }
 function friendLinkId(ownerUid, friendUid) { return `${ownerUid}_${friendUid}`; }
-
-// Publish only information intentionally shown on a public friend profile.
-// Private account fields and the full inventory stay inside users/{uid}.
-async function syncPublicProfile(stateOverride = null) {
-  const user = auth.currentUser || currentUser;
-  if (!user || !currentUsername) return;
-  try {
-    let state = stateOverride;
-    if (!state) {
-      const privateSnap = await getDoc(doc(db, "users", user.uid));
-      state = privateSnap.exists() ? (privateSnap.data().state || {}) : {};
-    }
-    const sourceStats = state?.stats || {};
-    const ids = Array.isArray(state?.profileItemIds) ? state.profileItemIds.slice(0, 3) : [];
-    const inventory = Array.isArray(state?.inventory) ? state.inventory : [];
-    const profileItems = ids.map(id => {
-      const item = inventory.find(x => String(x.itemId || x.dropId) === String(id));
-      return item ? { itemId: String(item.itemId || item.dropId || id), name: String(item.name || "Подарок") } : null;
-    }).filter(Boolean);
-    await setDoc(doc(db, "publicProfiles", user.uid), {
-      uid: user.uid,
-      username: currentUsername,
-      avatar: currentAvatar || "default",
-      avatarImage: currentAvatarImage || "",
-      stats: {
-        totalWon: Math.max(0, Number(sourceStats.totalWon) || 0),
-        casesOpened: Math.max(0, Number(sourceStats.casesOpened) || 0),
-        gamesPlayed: Math.max(0, Number(sourceStats.gamesPlayed) || 0)
-      },
-      profileItems,
-      updatedAt: serverTimestamp()
-    }, { merge: true });
-  } catch (error) {
-    console.warn("Public profile sync failed:", error);
-  }
-}
-
 function friendNotice(host, message, isError=false) {
   if (!host) return;
   host.innerHTML = `<div class="muted ${isError ? "fail-text" : "success-text"}" style="text-align:center;padding:10px">${friendEscape(message)}</div>`;
@@ -1625,7 +1603,7 @@ async function renderFriendsList() {
     const links = await getMyFriendLinks();
     if (!links.length) return friendNotice(host,"Пока нет друзей. Отправь кому-нибудь предложение!");
     const rows = await Promise.all(links.map(async link=>{
-      const snap=await getDoc(doc(db,"publicProfiles",link.friendUid));
+      const snap=await getDoc(doc(db,"users",link.friendUid));
       return snap.exists()?{uid:link.friendUid,username:snap.data().username||link.friendUsername||"игрок"}:null;
     }));
     const valid=rows.filter(Boolean);
@@ -1696,19 +1674,21 @@ async function sendFriendRequest() {
 }
 async function openFriendProfile(uid) {
   try{
-    const snap=await getDoc(doc(db,"publicProfiles",uid));
-    if(!snap.exists())throw new Error("Публичный профиль ещё не создан. Попроси друга зайти в CaseUp и обновить профиль.");
-    const data=snap.data(), stats=data.stats||{};
+    const snap=await getDoc(doc(db,"users",uid));
+    if(!snap.exists())throw new Error("Профиль пользователя не найден.");
+    const data=snap.data(), friendState=data.state||{}, stats=friendState.stats||{};
     $("friendProfileNickname").textContent="@"+(data.username||"игрок");
     $("friendProfileAvatar").innerHTML=avatarHTML(data.avatar||"default",data.avatarImage||"");
     $("friendStatTotalWon").textContent=fmt(Number(stats.totalWon)||0);
     $("friendStatCasesOpened").textContent=fmt(Number(stats.casesOpened)||0);
     $("friendStatGamesPlayed").textContent=fmt(Number(stats.gamesPlayed)||0);
-    const profileItems=Array.isArray(data.profileItems)?data.profileItems:[];
+    const ids=Array.isArray(friendState.profileItemIds)?friendState.profileItemIds:[];
+    const inventory=Array.isArray(friendState.inventory)?friendState.inventory:[];
     const gifts=$("friendProfileGifts");
-    gifts.innerHTML=profileItems.slice(0,3).map(item=>
-      `<div class="profile-stat" style="justify-content:center;text-align:center">${friendEscape(item.name||"Подарок")}</div>`
-    ).join("")||'<div class="muted">Нет прикреплённых подарков</div>';
+    gifts.innerHTML=ids.slice(0,3).map(id=>{
+      const item=inventory.find(x=>String(x.itemId||x.dropId)===String(id));
+      return item?`<div class="profile-stat" style="justify-content:center;text-align:center">${friendEscape(item.name||"Подарок")}</div>`:'<div class="profile-stat" style="justify-content:center">Пусто</div>';
+    }).join("")||'<div class="muted">Нет прикреплённых подарков</div>';
     showTab("friendProfile");
   }catch(error){console.error("Public profile load failed:",error);alert(error.message||"Не удалось открыть профиль. Проверь доступ к профилям в Firestore.");}
 }
