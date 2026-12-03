@@ -474,7 +474,7 @@ input,select,textarea{font-size:16px;max-width:100%}
    <label for="registerPasswordConfirm">Подтверждение пароля</label>
    <input id="registerPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повтори пароль" />
    <label for="authUsername">Игровой логин</label>
-   <input id="authUsername" autocomplete="username" maxlength="16" placeholder="3–16 символов: латиница, цифры, _" />
+   <input id="authUsername" autocomplete="username" maxlength="32" placeholder="3–16 символов: буквы, цифры, _ и эмодзи" />
    <button class="primary" id="registerButton" type="button">Зарегистрироваться</button>
    <button class="account-button" id="showLoginButton" type="button" style="width:100%;margin-top:9px">У меня уже есть аккаунт</button>
   </div>
@@ -486,9 +486,9 @@ input,select,textarea{font-size:16px;max-width:100%}
   </div>
   <div id="usernameStep" style="display:none">
    <h2>Заверши профиль</h2>
-   <p class="auth-help">Игровой логин должен быть уникальным (3–16 символов: латиница, цифры и _).</p>
+   <p class="auth-help">Игровой ник должен быть уникальным (3–16 символов: буквы, цифры, _, эмодзи без пробелов).</p>
    <label for="authUsername">Игровой логин</label>
-   <input id="usernameFinal" autocomplete="username" maxlength="16" placeholder="Например, Player_01" />
+   <input id="usernameFinal" autocomplete="username" maxlength="32" placeholder="Например, Player_01 или 🔥Hillka" />
    <button class="primary" id="createProfileButton" type="button">Создать профиль</button>
   </div>
   <div id="authStatus" class="auth-status" role="status"></div>
@@ -537,10 +537,10 @@ input,select,textarea{font-size:16px;max-width:100%}
 </section>
 <section id="profile" class="hidden"><h2>👤 Профиль</h2><div class="section profile-card"><div class="profile-avatar-large" id="profileAvatarLarge">CU</div><div class="profile-name-row"><div class="profile-username" id="profileNickname">@игрок</div><span id="profileNameItem" class="profile-name-item" aria-label="Предмет рядом с ником"></span><button id="profileNameItemAdd" class="profile-name-item-add hidden" type="button" aria-label="Выбрать предмет рядом с ником">＋</button></div><div class="profile-email" id="profileEmail"></div><div class="muted" style="margin-top:17px">Выбери аватарку</div><input id="avatarFileInput" type="file" accept="image/*" hidden><div class="avatar-options" id="avatarOptions"><button class="avatar-option add-avatar" id="addAvatarButton" type="button" aria-label="Добавить свою аватарку">＋</button><button class="avatar-option" data-avatar="default" aria-label="CaseUp">CU</button><button class="avatar-option" data-avatar="🐍">🐍</button><button class="avatar-option" data-avatar="🎮">🎮</button><button class="avatar-option" data-avatar="💎">💎</button><button class="avatar-option" data-avatar="👑">👑</button></div>
 <div class="profile-items-caption" id="profileItemsCaption">выбери 3 предмета себе в инвентарь</div><div class="profile-item-slots" id="profileItemSlots"><button class="profile-item-slot" type="button" data-profile-slot="0" aria-label="Выбрать предмет 1"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="1" aria-label="Выбрать предмет 2"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="2" aria-label="Выбрать предмет 3"><span class="slot-plus">+</span></button></div>
-<div class="transfer-box"><div class="transfer-title">💵 Передача апов</div><div class="transfer-desc">🔁 Здесь вы можете передать другому игроку свои апы. Лимит за сутки: обычный — 5 000, VIP — 15 000, Prime — 25 000, Suprime — безлимит. Сброс в 00:00 МСК.</div><div class="transfer-row"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Количество апов"><input id="transferUsername" type="text" maxlength="17" autocomplete="off" placeholder="Юзернейм"></div><button class="primary transfer-button" id="transferButton" type="button">Передать</button><div class="transfer-status" id="transferStatus"></div></div>
+<div class="transfer-box"><div class="transfer-title">💵 Передача апов</div><div class="transfer-desc">🔁 Здесь вы можете передать другому игроку свои апы. Лимит за сутки: обычный — 5 000, VIP — 15 000, Prime — 25 000, Suprime — безлимит. Сброс в 00:00 МСК.</div><div class="transfer-row"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Количество апов"><input id="transferUsername" type="text" maxlength="32" autocomplete="off" placeholder="Ник игрока"></div><button class="primary transfer-button" id="transferButton" type="button">Передать</button><div class="transfer-status" id="transferStatus"></div></div>
 <div class="maintenance-card hidden" id="ownerGrantAdmin" style="border-color:#315f54;background:linear-gradient(145deg,#172e2a,#111f1d)"><h3>🎁 Выдать апы</h3><p>Выдача апов на свой аккаунт. Доступно только владельцу CaseUp.</p><input id="ownerGrantAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Сколько апов выдать" style="width:100%;box-sizing:border-box;background:#0e1925;color:#fff;border:1px solid #3a6659;border-radius:10px;padding:12px;font-size:15px"><button class="primary" id="ownerGrantButton" type="button" style="width:100%;margin-top:10px">Выдать</button><div class="maintenance-state" id="ownerGrantStatus" style="color:#7ee0b6"></div><button class="primary" id="ownerGrantSuprimeButton" type="button" style="width:100%;margin-top:10px;background:linear-gradient(100deg,#8b5cf6,#e9c6ff);color:#1b1030">👑 Выдать себе Suprime на 30 дней</button><div class="maintenance-state" id="ownerGrantSuprimeStatus" style="color:#e4c9ff"></div></div>
 <div class="stats-title" style="margin:20px 0 12px">🤝 Друзья</div>
-<input id="friendUsernameInput" type="text" maxlength="17" autocomplete="off" placeholder="введи ник друга" style="width:100%;background:#0e1925;color:#fff;border:1px solid #3a5067;border-radius:10px;padding:13px;font-size:15px">
+<input id="friendUsernameInput" type="text" maxlength="32" autocomplete="off" placeholder="введи ник друга" style="width:100%;background:#0e1925;color:#fff;border:1px solid #3a5067;border-radius:10px;padding:13px;font-size:15px">
 <button class="primary" id="sendFriendRequestButton" type="button" style="width:100%;min-height:48px;margin-top:9px">Отправить предложение дружить</button>
 <div id="friendSendStatus" class="transfer-status" style="min-height:18px"></div>
 <button class="secondary" id="openFriendsButton" type="button" style="width:100%;margin:2px 0 8px;min-height:48px">🤝 Друзья</button>
@@ -1331,7 +1331,7 @@ $('transferButton').addEventListener('click',async()=>{
  const amount=Number($('transferAmount').value),raw=$('transferUsername').value.trim().replace(/^@/,'');
  if(!currentUser||!currentUsername){transferStatus('Сначала войдите в аккаунт.',true);return}
  if(!Number.isSafeInteger(amount)||amount<=0){transferStatus('Введите целое количество апов больше нуля.',true);return}
- if(!validUsername(raw)){transferStatus('Юзернейм должен содержать 3–16 символов: латиница, цифры или _.',true);return}
+ if(!validUsername(raw)){transferStatus('Ник должен содержать 3–16 символов: буквы, цифры, _, эмодзи без пробелов.',true);return}
  if(raw.toLowerCase()===currentUsername.toLowerCase()){transferStatus('Нельзя передать апы самому себе.',true);return}
  if(amount>state.balance){transferStatus('На балансе недостаточно апов.',true);return}
  if(!TRANSFER_WORKER_URL.startsWith('https://')){transferStatus('Сначала подключим адрес Cloudflare Worker.',true);return}
@@ -1389,7 +1389,14 @@ function withTimeout(promise, ms, message) {
     new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })
   ]).finally(() => clearTimeout(timer));
 }
-function validUsername(value) { return /^[A-Za-z0-9_]{3,16}$/.test(value); }
+function validUsername(value) {
+  const name = String(value || "").trim();
+  if (!/^[\p{L}\p{N}_\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+$/u.test(name)) return false;
+  const count = typeof Intl.Segmenter === "function"
+    ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name)].length
+    : [...name].length;
+  return count >= 3 && count <= 16;
+}
 async function createOrLoadProfile(user, loadRun = null) {
   currentUser = user;
   if (!user.emailVerified) {
@@ -1437,7 +1444,7 @@ async function createOrLoadProfile(user, loadRun = null) {
 }
 async function saveNewProfile() {
   const raw = $("usernameFinal").value.trim() || pendingUsername;
-  if (!validUsername(raw)) { status("Логин: 3–16 символов, только латиница, цифры и _. ", true); return; }
+  if (!validUsername(raw)) { status("Ник: 3–16 символов, буквы, цифры, _ и эмодзи без пробелов. ", true); return; }
   const user = profileSetupUser || auth.currentUser;
   if (!user || !user.emailVerified) { status("Сначала подтверди почту.", true); return; }
   $("createProfileButton").disabled = true;
@@ -1484,7 +1491,7 @@ $("registerButton").addEventListener("click", async () => {
   if (!email || !password || !passwordConfirm) { status("Заполни почту и оба поля пароля.", true); return; }
   if (password.length < 8) { status("Пароль должен содержать не менее 8 символов.", true); return; }
   if (password !== passwordConfirm) { status("Пароли не совпадают. Проверь оба поля.", true); return; }
-  if (!validUsername(username)) { status("Логин: 3–16 символов, только латиница, цифры и _. ", true); return; }
+  if (!validUsername(username)) { status("Ник: 3–16 символов, буквы, цифры, _ и эмодзи без пробелов. ", true); return; }
   $("registerButton").disabled = true;
   try {
     const credential = await createUserWithEmailAndPassword(auth, email, password);
@@ -1776,7 +1783,7 @@ async function respondFriendRequest(requestId, accept) {
 async function sendFriendRequest() {
   const input=$("friendUsernameInput"), status=$("friendSendStatus"), raw=input.value.trim().replace(/^@/,"");
   if(!currentUser||!currentUsername){friendNotice(status,"Сначала войдите в аккаунт.",true);return;}
-  if(!validUsername(raw)){friendNotice(status,"Введи корректный ник: 3–16 символов, латиница, цифры или _.",true);return;}
+  if(!validUsername(raw)){friendNotice(status,"Введи корректный ник: 3–16 символов, буквы, цифры, _ и эмодзи без пробелов.",true);return;}
   if(raw.toLowerCase()===currentUsername.toLowerCase()){friendNotice(status,"Нельзя отправить предложение самому себе.",true);return;}
   const btn=$("sendFriendRequestButton");btn.disabled=true;btn.textContent="Отправляем…";
   try{
