@@ -813,11 +813,15 @@ function renderCases(){
  const c=CASES[selected];
  if(lastDrop&&!hasLiveLastDrop())lastDrop=null;
  if(grid.dataset.built!=='1'){
-  grid.innerHTML=CASES.slice(0,13).map((x,i)=>`<button class="case ${i===selected?'selected':''}" data-case="${i}"><div class="emoji"><img class="case-art" src="${CASE_IMAGES[i]}" alt="${x.name}" loading="eager" decoding="async"></div><b>${x.name}</b><small>${fmt(x.price)} апов</small></button>`).join('');
-  grid.dataset.built='1';grid.querySelectorAll('.case-art').forEach(img=>{img.draggable=false;img.setAttribute('fetchpriority','high')});
+  grid.innerHTML=CASES.slice(0,13).map((x,i)=>`<button class="case ${i===selected?'selected':''}" data-case="${i}"><div class="emoji"><img class="case-art" src="${CASE_IMAGES[i]}" alt="${x.name}" loading="lazy" decoding="async"></div><b>${x.name}</b><small>${fmt(x.price)} апов</small></button>`).join('');
+  grid.dataset.built='1';grid.querySelectorAll('.case-art').forEach(img=>{img.draggable=false;img.loading='lazy';img.decoding='async';img.removeAttribute('fetchpriority')});
  }
  const specialSection=special.closest('.special-case-section');
- special.innerHTML=visibleSpecialCases.map(x=>{const i=CASES.indexOf(x);const isPrime=x.id==='premium';const icon=isPrime?'👑':'💠';const art=isPrime?PREMIUM_CASE_ICON:SUPRIME_CASE_ICON;const subtitle=isPrime?'ЗОЛОТОЙ ДРОП · 11 ПРЕДМЕТОВ':'SUPRIME · 14 ПРЕДМЕТОВ';return `<button class="special-case-card ${isPrime?'premium-case-card':'suprime-case-card'} ${i===selected?'selected':''}" data-case="${i}"><span class="special-case-glow"></span><span class="special-case-art"><img src="${art}" alt="${x.name}" loading="eager"></span><span class="special-case-copy"><b>${x.name}</b><small>${subtitle}</small><em>${isPrime?'2 500 апов · раз в 12 часов':'БЕСПЛАТНО · раз в 24 часа'}</em></span><span class="special-case-lock">${isPrime?'PRIME':'SUPRIME'}</span></button>`}).join('');
+ const specialSignature=visibleSpecialCases.map(x=>x.id).join('|');
+ if(special.dataset.builtSignature!==specialSignature){
+  special.innerHTML=visibleSpecialCases.map(x=>{const i=CASES.indexOf(x);const isPrime=x.id==='premium';const art=isPrime?PREMIUM_CASE_ICON:SUPRIME_CASE_ICON;const subtitle=isPrime?'ЗОЛОТОЙ ДРОП · 11 ПРЕДМЕТОВ':'SUPRIME · 14 ПРЕДМЕТОВ';return `<button class="special-case-card ${isPrime?'premium-case-card':'suprime-case-card'} ${i===selected?'selected':''}" data-case="${i}"><span class="special-case-glow"></span><span class="special-case-art"><img src="${art}" alt="${x.name}" loading="lazy" decoding="async"></span><span class="special-case-copy"><b>${x.name}</b><small>${subtitle}</small><em>${isPrime?'2 500 апов · раз в 12 часов':'БЕСПЛАТНО · раз в 24 часа'}</em></span><span class="special-case-lock">${isPrime?'PRIME':'SUPRIME'}</span></button>`}).join('');
+  special.dataset.builtSignature=specialSignature;
+ }
  if(specialSection)specialSection.classList.toggle('hidden',visibleSpecialCases.length===0);
  grid.querySelectorAll('[data-case]').forEach(el=>el.classList.toggle('selected',Number(el.dataset.case)===selected));
  special.querySelectorAll('[data-case]').forEach(el=>el.classList.toggle('selected',Number(el.dataset.case)===selected));
@@ -1199,8 +1203,8 @@ let currentAvatar = "default";
 let currentAvatarImage = "";
 const AVATARS = ["default", "🐍", "🎮", "💎", "👑"];
 startMaintenanceListener();
-function renderFlyingOrbit(host,ids,inventory=state.inventory){if(!host)return;const items=(ids||[]).map(id=>(inventory||[]).find(x=>String(x.itemId||x.dropId)===String(id))).filter(Boolean);host.innerHTML=items.slice(0,2).map((it,i)=>`<span class="flying-orbit-item ${rarityClass(it.rarity)}" style="animation-delay:${i*-2.3}s" title="${friendEscape(it.rarity+' '+it.name)}">${iconFor(it.name,it.rarity)}</span>`).join('')}
-function renderFlyingItemSlots(){const host=$("flyingItemSlots"),editor=$("flyingItemsEditor");if(!host||!editor)return;const allowed=hasSubscription('prime');editor.classList.toggle('hidden',!allowed);if(!allowed)return;const ids=Array.isArray(state.flyingItemIds)?state.flyingItemIds:[];while(ids.length<2)ids.push(null);state.flyingItemIds=ids.slice(0,2);host.innerHTML=state.flyingItemIds.map((id,i)=>{const it=publicItemFromId(id,state);return it?`<button class="profile-item-slot filled" type="button" data-flying-slot="${i}"><span class="slot-icon">${iconFor(it.name,it.rarity)}</span><span class="slot-name ${rarityClass(it.rarity)}">${friendEscape(it.name)}</span></button>`:`<button class="profile-item-slot" type="button" data-flying-slot="${i}"><span class="slot-plus">+</span></button>`}).join('');renderFlyingOrbit($("profileFlyingOrbit"),state.flyingItemIds)}
+function renderFlyingOrbit(host,ids,inventory=state.inventory){if(!host)return;const items=(ids||[]).map(id=>(inventory||[]).find(x=>String(x.itemId||x.dropId)===String(id))).filter(Boolean);const markup=items.slice(0,2).map((it,i)=>`<span class="flying-orbit-item" style="--orbit-delay:${i*-2.3}s" title="${friendEscape(it.rarity+' '+it.name)}"><span class="flying-orbit-icon ${rarityClass(it.rarity)}">${iconFor(it.name,it.rarity)}</span></span>`).join('');if(host.dataset.orbitMarkup!==markup){host.innerHTML=markup;host.dataset.orbitMarkup=markup}}
+function renderFlyingItemSlots(){const host=$("flyingItemSlots"),editor=$("flyingItemsEditor");if(!host||!editor)return;const allowed=hasSubscription('prime');editor.classList.toggle('hidden',!allowed);if(!allowed)return;const ids=Array.isArray(state.flyingItemIds)?state.flyingItemIds:[];while(ids.length<2)ids.push(null);state.flyingItemIds=ids.slice(0,2);const markup=state.flyingItemIds.map((id,i)=>{const it=publicItemFromId(id,state);return it?`<button class="profile-item-slot filled" type="button" data-flying-slot="${i}"><span class="slot-icon">${iconFor(it.name,it.rarity)}</span><span class="slot-name ${rarityClass(it.rarity)}">${friendEscape(it.name)}</span></button>`:`<button class="profile-item-slot" type="button" data-flying-slot="${i}"><span class="slot-plus">+</span></button>`}).join('');if(host.dataset.markup!==markup){host.innerHTML=markup;host.dataset.markup=markup}renderFlyingOrbit($("profileFlyingOrbit"),state.flyingItemIds)}
 window.renderFlyingItemSlots=renderFlyingItemSlots;
 function avatarHTML(value,image=""){ if(image)return `<img src="${image}" alt="Аватар">`;return value === "default" ? '<span class="avatar-mark">CU</span>' : value; }
 function paintAvatar(){ $("headerAvatar").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); $("profileAvatarLarge").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); document.querySelectorAll("[data-avatar]").forEach(b=>b.classList.toggle("selected",!currentAvatarImage&&b.dataset.avatar===currentAvatar)); renderFlyingOrbit($("profileFlyingOrbit"),state.flyingItemIds||[]); }
@@ -1882,7 +1886,7 @@ async function openFriendProfile(uid) {
     $("friendProfileNameItem").innerHTML=data.nameItem?`<span class="name-item-art ${rarityClass(data.nameItem.rarity)}">${iconFor(data.nameItem.name,data.nameItem.rarity)}</span>`:"";
     renderFlyingOrbit($("friendProfileFlyingOrbit"),[],[]);
     const flyingHost=$("friendProfileFlyingOrbit");
-    flyingHost.innerHTML=(Array.isArray(data.flyingItems)?data.flyingItems:[]).slice(0,2).map((it,i)=>`<span class="flying-orbit-item ${rarityClass(it.rarity)}" style="animation-delay:${i*-2.3}s" title="${friendEscape(it.rarity+" "+it.name)}">${iconFor(it.name,it.rarity)}</span>`).join("");
+    const friendOrbitMarkup=(Array.isArray(data.flyingItems)?data.flyingItems:[]).slice(0,2).map((it,i)=>`<span class="flying-orbit-item" style="--orbit-delay:${i*-2.3}s" title="${friendEscape(it.rarity+" "+it.name)}"><span class="flying-orbit-icon ${rarityClass(it.rarity)}">${iconFor(it.name,it.rarity)}</span></span>`).join("");if(flyingHost.dataset.orbitMarkup!==friendOrbitMarkup){flyingHost.innerHTML=friendOrbitMarkup;flyingHost.dataset.orbitMarkup=friendOrbitMarkup}
     $("friendStatTotalWon").textContent=fmt(Number(stats.totalWon)||0);
     $("friendStatCasesOpened").textContent=fmt(Number(stats.casesOpened)||0);
     $("friendStatGamesPlayed").textContent=fmt(Number(stats.gamesPlayed)||0);
@@ -1997,9 +2001,9 @@ onAuthStateChanged(auth, async user => {
 .avatar-orbit-stage{position:relative;width:132px;height:132px;margin:4px auto 13px;display:grid;place-items:center;isolation:isolate}
 .avatar-orbit-stage .profile-avatar-large{position:relative;z-index:2;margin:0;width:92px;height:92px}
 .flying-items-orbit{position:absolute;inset:0;pointer-events:none;z-index:3}
-.flying-orbit-item{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fff8,#263b55 52%,#101722);border:1px solid #ffffff66;box-shadow:0 0 12px #9ddcff88,0 3px 8px #0009;font-size:17px;transform-origin:15px 15px;animation:caseupOrbit 5.5s linear infinite}
+.flying-orbit-item{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fff8,#263b55 52%,#101722);border:1px solid #ffffff66;box-shadow:0 0 12px #9ddcff88,0 3px 8px #0009;transform-origin:50% 50%;animation:caseupOrbit 5.5s linear infinite both;animation-delay:var(--orbit-delay,0s);will-change:transform;z-index:4}.flying-orbit-icon{display:grid;place-items:center;width:100%;height:100%;font-size:17px;line-height:1;pointer-events:none}
 .flying-orbit-item:nth-child(2){animation-duration:7.2s;animation-direction:reverse}
-@keyframes caseupOrbit{from{transform:rotate(0deg) translateX(62px) rotate(0deg)}to{transform:rotate(360deg) translateX(62px) rotate(-360deg)}}
+@keyframes caseupOrbit{from{transform:rotate(0deg) translateX(58px) rotate(0deg)}to{transform:rotate(360deg) translateX(58px) rotate(-360deg)}}
 .flying-items-editor{margin:12px 0 15px;padding:12px;border:1px solid #3c5269;border-radius:14px;background:#142131}
 .flying-item-slots{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:190px;margin:10px auto 0}
 .profile-name-row{gap:7px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -2012,7 +2016,7 @@ onAuthStateChanged(auth, async user => {
 .friends-player-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;margin:5px 0;padding:10px 12px}
 .friends-player-row .player-name-wrap{flex:1}
 #friendProfileNameItem{display:inline-flex}
-@media(prefers-reduced-motion:reduce){.flying-orbit-item{animation-duration:24s}}
+@media(prefers-reduced-motion:reduce){.flying-orbit-item{animation:none;transform:rotate(0deg) translateX(58px)}}
 </style>
 
 <style>
