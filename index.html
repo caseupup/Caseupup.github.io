@@ -529,7 +529,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <section id="bonus" class="hidden"><h2>🎁 Ежедневный бонус</h2><div class="section gift-page"><p id="bonusDescription">Каждые 24 часа можно получить случайный бонус от <b class="price">50 до 300 апов</b>.</p><button class="primary" id="claim" style="width:100%;max-width:none">Забрать бонус</button><div id="bonusStatus" class="muted" style="margin-top:12px"></div></div><div class="promo-panel section"><div class="promo-heading">🎟️ Промокод</div><input id="promoCodeInput" class="promo-input" maxlength="40" autocomplete="off" placeholder="введите промокод"><button class="primary promo-activate" id="promoRedeemButton" type="button">Активировать</button><div class="promo-status" id="promoRedeemStatus"></div><div class="promo-create" id="promoCreatePanel"><div class="promo-create-title">✨ Создание промокодов</div><button class="secondary" id="promoCreateButton" type="button">Создать промокод</button><div class="promo-status" id="promoCreateStatus"></div></div></div></section>
 <section id="donate" class="hidden"><h2 class="donate-title">💵Донат</h2><div class="donate-intro">Поддержи CaseUp и открой дополнительные возможности. Все подписки действуют 30 дней.</div><div class="subscription-list">
  <article class="subscription-card vip-card"><div class="subscription-top"><div><div class="subscription-name">💎 VIP</div><div class="subscription-price">299 ⭐</div></div><span class="subscription-duration">🌒 1 месяц</span></div><button class="subscription-details-toggle" type="button" data-sub-details="vip">О VIP <span>＋</span></button><div class="subscription-details hidden" id="subDetailsVip"><ul><li>Бонус каждые 12 часов</li><li>Бонус от 100 до 600 апов</li><li>5 слотов предметов в профиле</li><li>Лимит передачи апов ×3</li></ul></div><button class="primary subscription-buy" type="button" data-sub-buy="vip">Купить за 299 ⭐</button></article>
- <article class="subscription-card prime-card"><div class="subscription-top"><div><div class="subscription-name">⚡ Prime</div><div class="subscription-price">649 ⭐</div></div><span class="subscription-duration">🌒 1 месяц</span></div><button class="subscription-details-toggle" type="button" data-sub-details="prime">О Prime <span>＋</span></button><div class="subscription-details hidden" id="subDetailsPrime"><ul><li>Все возможности VIP</li><li>Бонус от 250 до 1 000 апов</li><li>Комиссия апгрейда 2,5%</li><li>Премиальный кейс раз в 12 часов</li><li>Предмет рядом с ником</li><li>До 10 промокодов в день</li><li>Лимит передачи апов ×5</li></ul></div><button class="primary subscription-buy" type="button" data-sub-buy="prime">Купить за 649 ⭐</button></article>
+ <article class="subscription-card prime-card"><div class="subscription-top"><div><div class="subscription-name">⚡ Prime</div><div class="subscription-price">649 ⭐</div></div><span class="subscription-duration">🌒 1 месяц</span></div><button class="subscription-details-toggle" type="button" data-sub-details="prime">О Prime <span>＋</span></button><div class="subscription-details hidden" id="subDetailsPrime"><ul><li>Все возможности VIP</li><li>Бонус от 250 до 1 000 апов</li><li>Комиссия апгрейда 2,5%</li><li>Премиальный кейс раз в 12 часов</li><li>Предмет рядом с ником</li><li>Летающие предметы возле профиля</li><li>До 10 промокодов в день</li><li>Лимит передачи апов ×5</li></ul></div><button class="primary subscription-buy" type="button" data-sub-buy="prime">Купить за 649 ⭐</button></article>
  <article class="subscription-card suprime-sub-card"><div class="subscription-top"><div><div class="subscription-name">👑 Suprime</div><div class="subscription-price">999 ⭐</div></div><span class="subscription-duration">🌒 1 месяц</span></div><button class="subscription-details-toggle" type="button" data-sub-details="suprime">О Suprime <span>＋</span></button><div class="subscription-details hidden" id="subDetailsSuprime"><ul><li>Все возможности Prime</li><li>11-я фаза в «Кладе»</li><li>Бесплатный кейс Suprime раз в 24 часа</li><li>Бонус от 500 до 2 500 апов каждые 6 часов</li><li>Комиссия апгрейда 0%</li><li>Безлимитные передачи апов</li><li>10 слотов предметов в профиле</li><li>Безлимитное создание промокодов</li><li>Эксклюзивная игра RuneForge — скоро</li></ul></div><button class="primary subscription-buy" type="button" data-sub-buy="suprime">Купить за 999 ⭐</button></article>
  </div><div class="donate-footnote" id="subscriptionStatus">Оплата Stars будет подтверждаться Telegram. Подписка активируется только после подтверждения платежа.</div></section>
 
@@ -551,8 +551,8 @@ input,select,textarea{font-size:16px;max-width:100%}
   </div>
  </section>
 </section>
-<section id="profile" class="hidden"><h2>👤 Профиль</h2><div class="section profile-card"><div class="profile-avatar-large" id="profileAvatarLarge">CU</div><div class="profile-name-row"><div class="profile-username" id="profileNickname">@игрок</div><span id="profileNameItem" class="profile-name-item" aria-label="Предмет рядом с ником"></span><button id="profileNameItemAdd" class="profile-name-item-add hidden" type="button" aria-label="Выбрать предмет рядом с ником">＋</button></div><div class="profile-email" id="profileEmail"></div><div class="muted" style="margin-top:17px">Выбери аватарку</div><input id="avatarFileInput" type="file" accept="image/*" hidden><div class="avatar-options" id="avatarOptions"><button class="avatar-option add-avatar" id="addAvatarButton" type="button" aria-label="Добавить свою аватарку">＋</button><button class="avatar-option" data-avatar="default" aria-label="CaseUp">CU</button><button class="avatar-option" data-avatar="🐍">🐍</button><button class="avatar-option" data-avatar="🎮">🎮</button><button class="avatar-option" data-avatar="💎">💎</button><button class="avatar-option" data-avatar="👑">👑</button></div>
-<div class="profile-items-caption" id="profileItemsCaption">выбери 3 предмета себе в инвентарь</div><div class="profile-item-slots" id="profileItemSlots"><button class="profile-item-slot" type="button" data-profile-slot="0" aria-label="Выбрать предмет 1"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="1" aria-label="Выбрать предмет 2"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="2" aria-label="Выбрать предмет 3"><span class="slot-plus">+</span></button></div>
+<section id="profile" class="hidden"><h2>👤 Профиль</h2><div class="section profile-card"><div class="avatar-orbit-stage"><div class="profile-avatar-large" id="profileAvatarLarge">CU</div><div class="flying-items-orbit" id="profileFlyingOrbit"></div></div><div class="profile-name-row"><div class="profile-username" id="profileNickname">@игрок</div><span id="profileNameItem" class="profile-name-item" aria-label="Предмет рядом с ником"></span><button id="profileNameItemAdd" class="profile-name-item-add hidden" type="button" aria-label="Выбрать предмет рядом с ником">＋</button></div><div class="profile-email" id="profileEmail"></div><div class="muted" style="margin-top:17px">Выбери аватарку</div><input id="avatarFileInput" type="file" accept="image/*" hidden><div class="avatar-options" id="avatarOptions"><button class="avatar-option add-avatar" id="addAvatarButton" type="button" aria-label="Добавить свою аватарку">＋</button><button class="avatar-option" data-avatar="default" aria-label="CaseUp">CU</button><button class="avatar-option" data-avatar="🐍">🐍</button><button class="avatar-option" data-avatar="🎮">🎮</button><button class="avatar-option" data-avatar="💎">💎</button><button class="avatar-option" data-avatar="👑">👑</button></div>
+<div class="flying-items-editor hidden" id="flyingItemsEditor"><div class="profile-items-caption">🪄 Летающие предметы Prime</div><div class="profile-item-slots flying-item-slots" id="flyingItemSlots"><button class="profile-item-slot" type="button" data-flying-slot="0"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-flying-slot="1"><span class="slot-plus">+</span></button></div><div class="muted" style="font-size:11px;margin-top:5px">Выбери до двух предметов — они будут облетать аватар</div></div><div class="profile-items-caption" id="profileItemsCaption">выбери 3 предмета себе в инвентарь</div><div class="profile-item-slots" id="profileItemSlots"><button class="profile-item-slot" type="button" data-profile-slot="0" aria-label="Выбрать предмет 1"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="1" aria-label="Выбрать предмет 2"><span class="slot-plus">+</span></button><button class="profile-item-slot" type="button" data-profile-slot="2" aria-label="Выбрать предмет 3"><span class="slot-plus">+</span></button></div>
 <div class="transfer-box"><div class="transfer-title">💵 Передача апов</div><div class="transfer-desc">🔁 Здесь вы можете передать другому игроку свои апы. Лимит за сутки: обычный — 5 000, VIP — 15 000, Prime — 25 000, Suprime — безлимит. Сброс в 00:00 МСК.</div><div class="transfer-row"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Количество апов"><input id="transferUsername" type="text" maxlength="32" autocomplete="off" placeholder="Ник игрока"></div><button class="primary transfer-button" id="transferButton" type="button">Передать</button><div class="transfer-status" id="transferStatus"></div></div>
 <div class="maintenance-card hidden" id="ownerGrantAdmin" style="border-color:#315f54;background:linear-gradient(145deg,#172e2a,#111f1d)"><h3>🎁 Выдать апы</h3><p>Выдача апов на свой аккаунт. Доступно только владельцу CaseUp.</p><input id="ownerGrantAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Сколько апов выдать" style="width:100%;box-sizing:border-box;background:#0e1925;color:#fff;border:1px solid #3a6659;border-radius:10px;padding:12px;font-size:15px"><button class="primary" id="ownerGrantButton" type="button" style="width:100%;margin-top:10px">Выдать</button><div class="maintenance-state" id="ownerGrantStatus" style="color:#7ee0b6"></div><button class="primary" id="ownerGrantSuprimeButton" type="button" style="width:100%;margin-top:10px;background:linear-gradient(100deg,#8b5cf6,#e9c6ff);color:#1b1030">👑 Выдать себе Suprime на 30 дней</button><div class="maintenance-state" id="ownerGrantSuprimeStatus" style="color:#e4c9ff"></div></div>
 <div class="stats-title" style="margin:20px 0 12px">🤝 Друзья</div>
@@ -576,9 +576,9 @@ input,select,textarea{font-size:16px;max-width:100%}
 <section id="friendProfile" class="hidden">
   <h2 style="text-align:center">👤 Профиль игрока</h2>
   <div class="section profile-card" style="max-width:560px;margin:0 auto">
-    <div class="profile-avatar-large" id="friendProfileAvatar">CU</div>
-    <div class="profile-username" id="friendProfileNickname">@игрок</div>
-    <div class="stats-title">🎁 Подарки в профиле</div>
+    <div class="avatar-orbit-stage"><div class="profile-avatar-large" id="friendProfileAvatar">CU</div><div class="flying-items-orbit" id="friendProfileFlyingOrbit"></div></div>
+    <div class="profile-name-row"><div class="profile-username" id="friendProfileNickname">@игрок</div><span id="friendProfileNameItem" class="profile-name-item"></span></div>
+    <div class="stats-title">🎁 Предметы в профиле</div>
     <div id="friendProfileGifts" class="profile-item-slots"></div>
     <div class="stats-title">📊 Статистика</div>
     <div class="profile-stats">
@@ -649,7 +649,7 @@ function save(){
  renderStats();
 }
 function renderStats(){ensureStats();const st=state.stats;$('statTotalWon').textContent=fmt(st.totalWon)+' апов';$('statCasesOpened').textContent=fmt(st.casesOpened);$('statGamesPlayed').textContent=fmt(st.gamesPlayed)}
-window.caseupRenderLeaderboard=function(rows,error=''){const host=$('leaderboardList');if(!host)return;if(error&&(!rows||!rows.length)){host.innerHTML=`<div class="empty">Не удалось загрузить таблицу лидеров. ${String(error).replace(/[<>]/g,'')}</div>`;return}const warning=error?`<div class="empty">${String(error).replace(/[<>]/g,'')}</div>`:'';if(!rows||!rows.length){host.innerHTML=warning||'<div class="empty">Пока нет результатов за сегодня. Будь первым!</div>';return}host.innerHTML=warning+rows.slice(0,5).map((r,i)=>`<div class="leaderboard-row"><span class="rank">${i+1}.</span><span class="player">@${String(r.username||'Игрок').replace(/[<>]/g,'')}</span><span class="score">${fmt(r.totalWon||0)} апов</span></div>`).join('')};
+window.caseupRenderLeaderboard=async function(rows,error=''){const host=$('leaderboardList');if(!host)return;if(error&&(!rows||!rows.length)){host.innerHTML=`<div class="empty">Не удалось загрузить таблицу лидеров. ${String(error).replace(/[<>]/g,'')}</div>`;return}const warning=error?`<div class="empty">${String(error).replace(/[<>]/g,'')}</div>`:'';if(!rows||!rows.length){host.innerHTML=warning||'<div class="empty">Пока нет результатов за сегодня. Будь первым!</div>';return}const top=rows.slice(0,5);host.innerHTML=warning+top.map((r,i)=>`<div class="leaderboard-row"><span class="rank">${i+1}.</span><span class="player" data-board-uid="${friendEscape(r.uid||'')}"><span class="player-avatar-mini">CU</span><span class="player-name-wrap">@${friendEscape(r.username||'Игрок')}</span></span><span class="score">${fmt(r.totalWon||0)} апов</span></div>`).join('');for(const r of top){if(!r.uid)continue;try{const snap=await getDoc(doc(db,'publicProfiles',r.uid));if(!snap.exists())continue;const d=snap.data(),row=host.querySelector(`[data-board-uid="${CSS.escape(r.uid)}"]`);if(!row)continue;const avatar=row.querySelector('.player-avatar-mini'),name=row.querySelector('.player-name-wrap');avatar.innerHTML=avatarHTML(d.avatar||'default',d.avatarImage||'');if(d.nameItem)name.insertAdjacentHTML('beforeend',`<span class="player-name-decoration" title="${friendEscape(d.nameItem.rarity+' '+d.nameItem.name)}">${iconFor(d.nameItem.name,d.nameItem.rarity)}</span>`)}catch(e){console.warn('Leaderboard public profile unavailable:',e)}}};
 window.caseupApplyCloudState=function(remote){
  if(!remote||typeof remote.balance!=='number'||!Array.isArray(remote.inventory))return;
  // Ignore cloud snapshots while a treasure round is animating. Otherwise the
@@ -834,9 +834,9 @@ function rarityClass(rarity){return ({'Обычный':'rarity-common','Редк
 const PROFILE_SHOWCASE_RARITIES=new Set(['Вечный','Экзотический','Небесный','Божественный','Премиальная','Suprime','Euro']);
 function isProtectedRarity(item){return PROFILE_SHOWCASE_RARITIES.has(String(item?.rarity||''))}
 function ensureInventoryItemIds(){let changed=false;const used=new Set();for(const it of state.inventory){if(!it||typeof it!=='object')continue;let id=it.itemId||it.dropId;if(!id||used.has(String(id))){id='item-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);it.itemId=id;changed=true}else if(!it.itemId){it.itemId=String(id);changed=true}used.add(String(it.itemId))}const slotCount=hasSubscription('suprime')?10:hasSubscription('vip')?5:3;if(!Array.isArray(state.profileItemIds)){state.profileItemIds=Array(slotCount).fill(null);changed=true}else{while(state.profileItemIds.length<slotCount)state.profileItemIds.push(null)}const valid=new Set(state.inventory.filter(Boolean).map(it=>String(it.itemId||it.dropId||'')));const before=state.profileItemIds.join('|');state.profileItemIds=state.profileItemIds.map(id=>id&&valid.has(String(id))?String(id):null);if(before!==state.profileItemIds.join('|'))changed=true;return changed}
-function renderProfileItemSlots(){if(ensureInventoryItemIds())save();const host=$('profileItemSlots');if(!host)return;const tier=activeSubscriptionTier();const count=hasSubscription('suprime')?10:hasSubscription('vip')?5:3;const visibleIds=state.profileItemIds.slice(0,count);const caption=$('profileItemsCaption');if(caption)caption.textContent=`выбери ${count} предмет${count===3?'а':count===5?'ов':'ов'} себе в профиль`;host.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';host.innerHTML=visibleIds.map((id,i)=>{const it=id?state.inventory.find(x=>String(x.itemId||x.dropId)===String(id)):null;return it?`<button class="profile-item-slot filled" type="button" data-profile-slot="${i}" aria-label="Изменить предмет ${i+1}"><span class="slot-icon">${iconFor(it.name,it.rarity)}</span><span class="slot-name ${rarityClass(it.rarity)}">${it.name}</span><span class="slot-price">${fmt(it.value)}</span></button>`:`<button class="profile-item-slot" type="button" data-profile-slot="${i}" aria-label="Выбрать предмет ${i+1}"><span class="slot-plus">+</span></button>`}).join('');const add=$('profileNameItemAdd'),show=$('profileNameItem');if(add)add.classList.toggle('hidden',!(tier==='prime'||tier==='suprime'));if(show){const id=state.profileNameItemId;const it=id?state.inventory.find(x=>String(x.itemId||x.dropId)===String(id)):null;show.innerHTML=it?`<span class="name-item-art ${rarityClass(it.rarity)}">${iconFor(it.name,it.rarity)}</span>`:'';show.title=it?`${it.rarity} ${it.name}`:''}}
+function renderProfileItemSlots(){if(ensureInventoryItemIds())save();const host=$('profileItemSlots');if(!host)return;const tier=activeSubscriptionTier();const count=hasSubscription('suprime')?10:hasSubscription('vip')?5:3;const visibleIds=state.profileItemIds.slice(0,count);const caption=$('profileItemsCaption');if(caption)caption.textContent=`выбери ${count} предмет${count===3?'а':count===5?'ов':'ов'} себе в профиль`;host.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';host.innerHTML=visibleIds.map((id,i)=>{const it=id?state.inventory.find(x=>String(x.itemId||x.dropId)===String(id)):null;return it?`<button class="profile-item-slot filled" type="button" data-profile-slot="${i}" aria-label="Изменить предмет ${i+1}"><span class="slot-icon">${iconFor(it.name,it.rarity)}</span><span class="slot-name ${rarityClass(it.rarity)}">${it.name}</span><span class="slot-price">${fmt(it.value)}</span></button>`:`<button class="profile-item-slot" type="button" data-profile-slot="${i}" aria-label="Выбрать предмет ${i+1}"><span class="slot-plus">+</span></button>`}).join('');const add=$('profileNameItemAdd'),show=$('profileNameItem');if(add)add.classList.toggle('hidden',!(tier==='prime'||tier==='suprime'));if(show){const id=state.profileNameItemId;const it=id?state.inventory.find(x=>String(x.itemId||x.dropId)===String(id)):null;show.innerHTML=it?`<span class="name-item-art ${rarityClass(it.rarity)}">${iconFor(it.name,it.rarity)}</span>`:'';show.title=it?`${it.rarity} ${it.name}`:''}renderFlyingItemSlots()}
 let profilePickerSlot=0;
-function openProfileItemPicker(slot){profilePickerSlot=Number(slot)||0;if(ensureInventoryItemIds())save();$('profilePickerTitle').textContent=profilePickerSlot===-1?'Выберите предмет рядом с ником':'Выберите предмет в профиль';const selectedIds=new Set([...state.profileItemIds.filter((id,i)=>id&&i!==profilePickerSlot).map(String),...(state.profileNameItemId&&profilePickerSlot!==-1?[String(state.profileNameItemId)]:[])]);const available=state.inventory.filter(it=>it&&!selectedIds.has(String(it.itemId||it.dropId)));$('profilePickerList').innerHTML=available.length?available.map(it=>`<button class="profile-picker-item" type="button" data-pick-profile-item="${encodeURIComponent(String(it.itemId||it.dropId))}"><span class="item-icon">${iconFor(it.name,it.rarity)}</span><span><span class="picker-name ${rarityClass(it.rarity)}">${rarityLabel(it.rarity)} · ${it.name}</span><br><span class="picker-price">${fmt(it.value)} апов</span></span></button>`).join(''):'<div class="empty">Нет доступных предметов в инвентаре</div>';$('profileItemPicker').classList.remove('hidden')}
+function openProfileItemPicker(slot){profilePickerSlot=Number(slot)||0;if(ensureInventoryItemIds())save();$('profilePickerTitle').textContent=profilePickerSlot===-1?'Выберите предмет рядом с ником':profilePickerSlot<=-2?'Выберите летающий предмет':'Выберите предмет в профиль';const flyingIndex=profilePickerSlot<=-2?-profilePickerSlot-2:-1;const selectedIds=new Set([...state.profileItemIds.filter((id,i)=>id&&i!==profilePickerSlot).map(String),...(state.profileNameItemId&&profilePickerSlot!==-1?[String(state.profileNameItemId)]:[]),...(Array.isArray(state.flyingItemIds)?state.flyingItemIds.filter((id,i)=>id&&i!==flyingIndex).map(String):[])]);const available=state.inventory.filter(it=>it&&!selectedIds.has(String(it.itemId||it.dropId)));$('profilePickerList').innerHTML=available.length?available.map(it=>`<button class="profile-picker-item" type="button" data-pick-profile-item="${encodeURIComponent(String(it.itemId||it.dropId))}"><span class="item-icon">${iconFor(it.name,it.rarity)}</span><span><span class="picker-name ${rarityClass(it.rarity)}">${rarityLabel(it.rarity)} · ${it.name}</span><br><span class="picker-price">${fmt(it.value)} апов</span></span></button>`).join(''):'<div class="empty">Нет доступных предметов в инвентаре</div>';$('profileItemPicker').classList.remove('hidden')}
 function closeProfileItemPicker(){$('profileItemPicker').classList.add('hidden')}
 function renderInventory(){ const pinned=new Set((state.profileItemIds||[]).filter(Boolean).map(String)); $('items').innerHTML=state.inventory.length?state.inventory.map((it,i)=>{const isPinned=pinned.has(String(it.itemId||it.dropId||''));return `<div class="item"><div class="item-main"><span class="item-icon">${iconFor(it.name,it.rarity)}</span><div><span class="rarity ${rarityClass(it.rarity)}">${rarityLabel(it.rarity)}</span><b>${it.name}</b><span class="muted">${fmt(it.value)} апов</span></div></div>${isPinned?'<span class="pinned-label">Предмет закреплён</span>':`<button class="secondary" data-sell="${i}">Продать</button>`}</div>`}).join(''):'<div class="empty">Инвентарь пока пуст. Открой первый кейс 📦</div>';const sellAll=$('sellAllItems');if(sellAll)sellAll.disabled=!state.inventory.some(it=>!pinned.has(String(it.itemId||it.dropId||'')))||upgradeBusy}
 function renderUpgrade(force=false,preferredIndex=null){
@@ -981,8 +981,9 @@ $('rareConfirmSell').addEventListener('click',()=>{if(!pendingRareSale)return;co
 $('rareConfirmCancel').addEventListener('click',()=>{pendingRareSale=null;$('rareSellConfirm').classList.add('hidden')});
 $('rareSellConfirm').addEventListener('click',e=>{if(e.target===$('rareSellConfirm')){pendingRareSale=null;$('rareSellConfirm').classList.add('hidden')}});
 $('profileItemSlots').addEventListener('click',e=>{const b=e.target.closest('[data-profile-slot]');if(b)openProfileItemPicker(b.dataset.profileSlot)});
-$('profilePickerList').addEventListener('click',e=>{const b=e.target.closest('[data-pick-profile-item]');if(!b)return;let id;try{id=decodeURIComponent(b.dataset.pickProfileItem)}catch(_){id=b.dataset.pickProfileItem}const item=state.inventory.find(it=>String(it.itemId||it.dropId)===id);if(!item){renderProfileItemSlots();openProfileItemPicker(profilePickerSlot);return}if(profilePickerSlot===-1){state.profileNameItemId=id;save();renderProfileItemSlots();closeProfileItemPicker();return}if(state.profileItemIds.some((x,i)=>i!==profilePickerSlot&&String(x)===id))return;state.profileItemIds[profilePickerSlot]=id;save();renderProfileItemSlots();if(typeof paintAvatar==='function')paintAvatar();closeProfileItemPicker()});
-$('profilePickerClear').addEventListener('click',()=>{if(profilePickerSlot===-1)state.profileNameItemId=null;else state.profileItemIds[profilePickerSlot]=null;save();renderProfileItemSlots();closeProfileItemPicker()});
+$('flyingItemSlots')?.addEventListener('click',e=>{const b=e.target.closest('[data-flying-slot]');if(b)openProfileItemPicker(-2-Number(b.dataset.flyingSlot))});
+$('profilePickerList').addEventListener('click',e=>{const b=e.target.closest('[data-pick-profile-item]');if(!b)return;let id;try{id=decodeURIComponent(b.dataset.pickProfileItem)}catch(_){id=b.dataset.pickProfileItem}const item=state.inventory.find(it=>String(it.itemId||it.dropId)===id);if(!item){renderProfileItemSlots();openProfileItemPicker(profilePickerSlot);return}if(profilePickerSlot===-1){state.profileNameItemId=id;save();renderProfileItemSlots();closeProfileItemPicker();return}if(profilePickerSlot<=-2){const fi=-profilePickerSlot-2;state.flyingItemIds=Array.isArray(state.flyingItemIds)?state.flyingItemIds:[null,null];if(state.flyingItemIds.some((x,i)=>i!==fi&&String(x)===id))return;state.flyingItemIds[fi]=id;save();renderProfileItemSlots();closeProfileItemPicker();return}if(state.profileItemIds.some((x,i)=>i!==profilePickerSlot&&String(x)===id))return;state.profileItemIds[profilePickerSlot]=id;save();renderProfileItemSlots();if(typeof paintAvatar==='function')paintAvatar();closeProfileItemPicker()});
+$('profilePickerClear').addEventListener('click',()=>{if(profilePickerSlot===-1)state.profileNameItemId=null;else if(profilePickerSlot<=-2){const fi=-profilePickerSlot-2;state.flyingItemIds=Array.isArray(state.flyingItemIds)?state.flyingItemIds:[null,null];state.flyingItemIds[fi]=null;}else state.profileItemIds[profilePickerSlot]=null;save();renderProfileItemSlots();closeProfileItemPicker()});
 $('profilePickerClose').addEventListener('click',closeProfileItemPicker);
 $('profileItemPicker').addEventListener('click',e=>{if(e.target===$('profileItemPicker'))closeProfileItemPicker()});
 $('profileNameItemAdd').addEventListener('click',()=>openProfileItemPicker(-1));
@@ -1198,8 +1199,10 @@ let currentAvatar = "default";
 let currentAvatarImage = "";
 const AVATARS = ["default", "🐍", "🎮", "💎", "👑"];
 startMaintenanceListener();
+function renderFlyingOrbit(host,ids,inventory=state.inventory){if(!host)return;const items=(ids||[]).map(id=>(inventory||[]).find(x=>String(x.itemId||x.dropId)===String(id))).filter(Boolean);host.innerHTML=items.slice(0,2).map((it,i)=>`<span class="flying-orbit-item ${rarityClass(it.rarity)}" style="animation-delay:${i*-2.3}s" title="${friendEscape(it.rarity+' '+it.name)}">${iconFor(it.name,it.rarity)}</span>`).join('')}
+function renderFlyingItemSlots(){const host=$("flyingItemSlots"),editor=$("flyingItemsEditor");if(!host||!editor)return;const allowed=hasSubscription('prime');editor.classList.toggle('hidden',!allowed);if(!allowed)return;const ids=Array.isArray(state.flyingItemIds)?state.flyingItemIds:[];while(ids.length<2)ids.push(null);state.flyingItemIds=ids.slice(0,2);host.innerHTML=state.flyingItemIds.map((id,i)=>{const it=publicItemFromId(id,state);return it?`<button class="profile-item-slot filled" type="button" data-flying-slot="${i}"><span class="slot-icon">${iconFor(it.name,it.rarity)}</span><span class="slot-name ${rarityClass(it.rarity)}">${friendEscape(it.name)}</span></button>`:`<button class="profile-item-slot" type="button" data-flying-slot="${i}"><span class="slot-plus">+</span></button>`}).join('');renderFlyingOrbit($("profileFlyingOrbit"),state.flyingItemIds)}
 function avatarHTML(value,image=""){ if(image)return `<img src="${image}" alt="Аватар">`;return value === "default" ? '<span class="avatar-mark">CU</span>' : value; }
-function paintAvatar(){ $("headerAvatar").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); $("profileAvatarLarge").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); document.querySelectorAll("[data-avatar]").forEach(b=>b.classList.toggle("selected",!currentAvatarImage&&b.dataset.avatar===currentAvatar)); }
+function paintAvatar(){ $("headerAvatar").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); $("profileAvatarLarge").innerHTML = avatarHTML(currentAvatar,currentAvatarImage); document.querySelectorAll("[data-avatar]").forEach(b=>b.classList.toggle("selected",!currentAvatarImage&&b.dataset.avatar===currentAvatar)); renderFlyingOrbit($("profileFlyingOrbit"),state.flyingItemIds||[]); }
 window.caseupRenderProfile = function(){ $("profileNickname").textContent = currentUsername ? "@"+currentUsername : "Профиль"; $("profileEmail").textContent = currentUser?.email || ""; paintAvatar(); renderProfileItemSlots(); const owner=currentUser?.uid===CASEUP_OWNER_UID; const admin=$("maintenanceAdmin"),grant=$("ownerGrantAdmin"); if(admin)admin.classList.toggle("hidden",!owner); if(grant)grant.classList.toggle("hidden",!owner); updateMaintenanceUI(); };
 function updateMaintenanceUI(){
  const owner=currentUser?.uid===CASEUP_OWNER_UID;
@@ -1448,6 +1451,7 @@ async function createOrLoadProfile(user, loadRun = null) {
       throw new Error("В облачном профиле не найдено сохранение игры. Доступ к временному профилю заблокирован.");
     }
     if (window.caseupApplyCloudState) window.caseupApplyCloudState(data.state);
+    try { await publishPublicProfile(data.state); } catch(error) { console.warn("Public profile publish warning:",error); }
     try { await window.caseupCloud?.refreshSubscription?.(); } catch(error) { console.warn("Subscription refresh warning:",error); }
     window.caseupRenderProfile();
     // Сначала открываем профиль. Синхронизация таблицы не должна задерживать вход.
@@ -1548,7 +1552,7 @@ document.querySelectorAll("[data-avatar]").forEach(button => button.addEventList
   const chosen = button.dataset.avatar;
   if (!AVATARS.includes(chosen) || !currentUser || !currentUsername) return;
   currentAvatar = chosen; currentAvatarImage = ""; paintAvatar();
-  try { await setDoc(doc(db, "users", currentUser.uid), { avatar: chosen, avatarImage: "", updatedAt: serverTimestamp() }, { merge: true }); }
+  try { await setDoc(doc(db, "users", currentUser.uid), { avatar: chosen, avatarImage: "", updatedAt: serverTimestamp() }, { merge: true }); await publishPublicProfile(state); }
   catch (error) { status("Не удалось сохранить аватарку. Проверь интернет.", true); }
 }));
 $("addAvatarButton").addEventListener("click", () => $("avatarFileInput").click());
@@ -1565,12 +1569,35 @@ $("avatarFileInput").addEventListener("change", async e => {
     if(compressed.length>700000)throw new Error("Не удалось уменьшить изображение до нужного размера.");
     currentAvatarImage=compressed;paintAvatar();
     await setDoc(doc(db,"users",currentUser.uid),{avatar:"default",avatarImage:compressed,updatedAt:serverTimestamp()},{merge:true});
+    await publishPublicProfile(state);
     status("Аватарка сохранена!");
   }catch(error){status("Не удалось сохранить фотографию. "+(error.message||"Проверь подключение."),true)}
   finally{e.target.value=""}
 });
 
 let leaderboardWriteError = "";
+function publicItemFromId(id, sourceState=state){
+  if(!id)return null;
+  const item=(sourceState.inventory||[]).find(x=>String(x.itemId||x.dropId)===String(id));
+  return item?{name:String(item.name||"Предмет"),rarity:String(item.rarity||"Обычный"),value:Number(item.value)||0}:null;
+}
+function buildPublicProfile(snapshot=state){
+  const ids=Array.isArray(snapshot.profileItemIds)?snapshot.profileItemIds:[];
+  const flyingIds=Array.isArray(snapshot.flyingItemIds)?snapshot.flyingItemIds:[];
+  return {username:currentUsername||"Игрок",avatar:currentAvatar||"default",avatarImage:currentAvatarImage||"",
+    stats:{totalWon:Number(snapshot.stats?.totalWon)||0,casesOpened:Number(snapshot.stats?.casesOpened)||0,gamesPlayed:Number(snapshot.stats?.gamesPlayed)||0},
+    profileItems:ids.map(id=>publicItemFromId(id,snapshot)).filter(Boolean),
+    nameItem:publicItemFromId(snapshot.profileNameItemId,snapshot),
+    flyingItems:flyingIds.map(id=>publicItemFromId(id,snapshot)).filter(Boolean),
+    updatedAt:serverTimestamp()};
+}
+async function publishPublicProfile(snapshot=state){
+  const user=auth.currentUser;
+  if(!user||!user.emailVerified||!currentUsername)return false;
+  const data=buildPublicProfile(snapshot);
+  await setDoc(doc(db,"publicProfiles",user.uid),data,{merge:true});
+  return true;
+}
 window.caseupCloud = {
   async syncLeaderboard(snapshot) {
     try {
@@ -1585,6 +1612,7 @@ window.caseupCloud = {
         totalWon: dailyTotal,
         updatedAt: serverTimestamp()
       }, { merge: true });
+      try { await publishPublicProfile(snapshot); } catch(profileError) { console.warn("Public profile publish warning:",profileError); }
       leaderboardWriteError = "";
     } catch (error) {
       leaderboardWriteError = error?.code === "permission-denied" ? "Firebase отклонил запись (permission-denied). Нужно опубликовать Firestore Rules для dailyLeaderboards/{дата}/players." : "Не удалось записать результат: " + (error?.code || error?.message || "неизвестная ошибка");
@@ -1600,6 +1628,7 @@ window.caseupCloud = {
         const user = auth.currentUser;
         if (!user || !user.emailVerified || !currentUsername) return;
         await setDoc(doc(db, "users", user.uid), { state: snapshot, updatedAt: serverTimestamp() }, { merge: true });
+        await publishPublicProfile(snapshot);
         await this.syncLeaderboard(snapshot);
         await this.refreshLeaderboard();
       } catch (error) {
@@ -1614,6 +1643,7 @@ window.caseupCloud = {
     clearTimeout(cloudTimer);
     const snapshot = JSON.parse(JSON.stringify(value));
     await setDoc(doc(db, "users", user.uid), { state: snapshot, updatedAt: serverTimestamp() }, { merge: true });
+    await publishPublicProfile(snapshot);
     await this.syncLeaderboard(snapshot);
     return true;
   },
@@ -1651,7 +1681,7 @@ window.caseupCloud = {
       const q = query(collection(db, "dailyLeaderboards", today, "players"), orderBy("totalWon", "desc"), limit(5));
       if (!leaderboardUnsubscribe) {
         leaderboardUnsubscribe = onSnapshot(q, snap => {
-          const liveRows = snap.docs.map(d => d.data());
+          const liveRows = snap.docs.map(d => ({ uid:d.id, ...d.data() }));
           if (window.caseupRenderLeaderboard) window.caseupRenderLeaderboard(liveRows, leaderboardWriteError);
         }, error => {
           console.error("Leaderboard listener failed:", error);
@@ -1659,7 +1689,7 @@ window.caseupCloud = {
         });
       }
       const snap = await getDocs(q);
-      const rows = snap.docs.map(d => d.data());
+      const rows = snap.docs.map(d => ({ uid:d.id, ...d.data() }));
       if (window.caseupRenderLeaderboard) window.caseupRenderLeaderboard(rows, leaderboardWriteError);
       return rows;
     } catch (error) {
@@ -1729,6 +1759,7 @@ function friendEscape(value) {
 }
 function friendRequestId(fromUid, toUid) { return `${fromUid}_${toUid}`; }
 function friendLinkId(ownerUid, friendUid) { return `${ownerUid}_${friendUid}`; }
+function playerNameMarkup(username,decoration){return `<span class="player-name-wrap">@${friendEscape(username||"Игрок")}${decoration?`<span class="player-name-decoration" title="${friendEscape(decoration.rarity+" "+decoration.name)}">${iconFor(decoration.name,decoration.rarity)}</span>`:""}</span>`}
 function friendNotice(host, message, isError=false) {
   if (!host) return;
   host.innerHTML = `<div class="muted ${isError ? "fail-text" : "success-text"}" style="text-align:center;padding:10px">${friendEscape(message)}</div>`;
@@ -1745,8 +1776,9 @@ async function renderFriendRequests() {
     const snap = await getDocs(query(collection(db, FRIEND_REQUESTS), where("toUid", "==", currentUser.uid)));
     const pending = snap.docs.map(d => ({id:d.id,...d.data()})).filter(x => x.status === "pending");
     if (!pending.length) return friendNotice(host, "Новых предложений пока нет.");
-    host.innerHTML = pending.map((r,i) => `<div class="section" style="padding:12px;margin:8px 0">
-      <div style="font-size:13px;font-weight:800;margin-bottom:10px">${i+1}) <button type="button" class="secondary" data-request-profile="${friendEscape(r.fromUid)}" style="padding:3px 7px;display:inline;font-size:13px">@${friendEscape(r.fromUsername || "игрок")}</button> отправил вам предложение дружить</div>
+    const requestProfiles=await Promise.all(pending.map(async r=>{try{const ps=await getDoc(doc(db,"publicProfiles",r.fromUid));return {...r,public:ps.exists()?ps.data():null}}catch(_){return {...r,public:null}}}));
+    host.innerHTML = requestProfiles.map((r,i) => `<div class="section" style="padding:12px;margin:8px 0">
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;margin-bottom:10px"><span class="player-avatar-mini">${avatarHTML(r.public?.avatar||"default",r.public?.avatarImage||"")}</span><button type="button" class="secondary" data-request-profile="${friendEscape(r.fromUid)}" style="padding:3px 7px;display:inline;font-size:13px">${playerNameMarkup(r.public?.username||r.fromUsername,r.public?.nameItem)}</button> отправил вам предложение дружить</div>
       <div class="actions" style="margin-top:0"><button class="primary" data-friend-accept="${friendEscape(r.id)}">✅ Принять</button><button class="secondary" data-friend-decline="${friendEscape(r.id)}">❌ Отменить</button></div>
     </div>`).join("");
     host.querySelectorAll("[data-request-profile]").forEach(b=>b.addEventListener("click",()=>openFriendProfile(b.dataset.requestProfile)));
@@ -1771,7 +1803,8 @@ async function renderFriendsList() {
       .map(link => ({ uid: link.friendUid, username: link.friendUsername || "игрок" }))
       .filter((friend, index, all) => all.findIndex(x => x.uid === friend.uid) === index);
     if (!valid.length) return friendNotice(host,"Пока нет друзей.");
-    host.innerHTML = valid.map((f,i)=>`<button class="secondary" data-open-friend="${friendEscape(f.uid)}" style="width:100%;text-align:left;margin:5px 0;padding:13px"> ${i+1}. @${friendEscape(f.username)}</button>`).join("");
+    const profiles=await Promise.all(valid.map(async f=>{try{const snap=await getDoc(doc(db,"publicProfiles",f.uid));return {...f,public:snap.exists()?snap.data():null}}catch(_){return {...f,public:null}}}));
+    host.innerHTML = profiles.map((f,i)=>{const d=f.public||{};return `<button class="secondary friends-player-row" data-open-friend="${friendEscape(f.uid)}"><span class="player-avatar-mini">${avatarHTML(d.avatar||"default",d.avatarImage||"")}</span>${playerNameMarkup(d.username||f.username,d.nameItem)}</button>`}).join("");
     host.querySelectorAll("[data-open-friend]").forEach(b=>b.addEventListener("click",()=>openFriendProfile(b.dataset.openFriend)));
   } catch(error) {
     console.error("Friends list load failed:",error);
@@ -1840,23 +1873,22 @@ async function sendFriendRequest() {
 }
 async function openFriendProfile(uid) {
   try{
-    const snap=await getDoc(doc(db,"users",uid));
-    if(!snap.exists())throw new Error("Профиль пользователя не найден.");
-    const data=snap.data(), friendState=data.state||{}, stats=friendState.stats||{};
+    const snap=await getDoc(doc(db,"publicProfiles",uid));
+    if(!snap.exists())throw new Error("Публичный профиль ещё не опубликован. Игроку нужно один раз зайти в игру после обновления.");
+    const data=snap.data(),stats=data.stats||{};
     $("friendProfileNickname").textContent="@"+(data.username||"игрок");
     $("friendProfileAvatar").innerHTML=avatarHTML(data.avatar||"default",data.avatarImage||"");
+    $("friendProfileNameItem").innerHTML=data.nameItem?`<span class="name-item-art ${rarityClass(data.nameItem.rarity)}">${iconFor(data.nameItem.name,data.nameItem.rarity)}</span>`:"";
+    renderFlyingOrbit($("friendProfileFlyingOrbit"),[],[]);
+    const flyingHost=$("friendProfileFlyingOrbit");
+    flyingHost.innerHTML=(Array.isArray(data.flyingItems)?data.flyingItems:[]).slice(0,2).map((it,i)=>`<span class="flying-orbit-item ${rarityClass(it.rarity)}" style="animation-delay:${i*-2.3}s" title="${friendEscape(it.rarity+" "+it.name)}">${iconFor(it.name,it.rarity)}</span>`).join("");
     $("friendStatTotalWon").textContent=fmt(Number(stats.totalWon)||0);
     $("friendStatCasesOpened").textContent=fmt(Number(stats.casesOpened)||0);
     $("friendStatGamesPlayed").textContent=fmt(Number(stats.gamesPlayed)||0);
-    const ids=Array.isArray(friendState.profileItemIds)?friendState.profileItemIds:[];
-    const inventory=Array.isArray(friendState.inventory)?friendState.inventory:[];
-    const gifts=$("friendProfileGifts");
-    gifts.innerHTML=ids.slice(0,3).map(id=>{
-      const item=inventory.find(x=>String(x.itemId||x.dropId)===String(id));
-      return item?`<div class="profile-stat" style="justify-content:center;text-align:center">${friendEscape(item.name||"Подарок")}</div>`:'<div class="profile-stat" style="justify-content:center">Пусто</div>';
-    }).join("")||'<div class="muted">Нет прикреплённых подарков</div>';
+    const gifts=Array.isArray(data.profileItems)?data.profileItems:[];
+    $("friendProfileGifts").innerHTML=gifts.length?gifts.map(item=>`<div class="profile-item-slot filled"><span class="slot-icon">${iconFor(item.name,item.rarity)}</span><span class="slot-name ${rarityClass(item.rarity)}">${friendEscape(item.name)}</span><span class="slot-price">${fmt(item.value)} апов</span></div>`).join(""):'<div class="muted">Нет прикреплённых предметов</div>';
     showTab("friendProfile");
-  }catch(error){console.error("Public profile load failed:",error);alert(error.message||"Не удалось открыть профиль. Проверь доступ к профилям в Firestore.");}
+  }catch(error){console.error("Public profile load failed:",error);friendNotice($("friendProfileGifts"),error.message||"Не удалось открыть профиль.",true);showTab("friendProfile");}
 }
 $("openFriendsButton").addEventListener("click",async()=>{
   if(!currentUser){alert("Сначала войди в аккаунт.");return;}
@@ -1938,6 +1970,8 @@ onAuthStateChanged(auth, async user => {
   transform:none !important;
   object-fit:contain !important;
 }
+#friendProfileGifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#friendProfileGifts .profile-item-slot{min-width:0;min-height:84px;padding:8px}
 </style>
 
 <script id="caseup-subscriptions-ui">
@@ -1956,6 +1990,29 @@ onAuthStateChanged(auth, async user => {
  document.addEventListener('DOMContentLoaded',renderSubscriptionButtons);setTimeout(renderSubscriptionButtons,0);
 })();
 </script>
+
+
+<style id="caseup-public-profile-and-flying-items">
+.avatar-orbit-stage{position:relative;width:132px;height:132px;margin:4px auto 13px;display:grid;place-items:center;isolation:isolate}
+.avatar-orbit-stage .profile-avatar-large{position:relative;z-index:2;margin:0;width:92px;height:92px}
+.flying-items-orbit{position:absolute;inset:0;pointer-events:none;z-index:3}
+.flying-orbit-item{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fff8,#263b55 52%,#101722);border:1px solid #ffffff66;box-shadow:0 0 12px #9ddcff88,0 3px 8px #0009;font-size:17px;transform-origin:15px 15px;animation:caseupOrbit 5.5s linear infinite}
+.flying-orbit-item:nth-child(2){animation-duration:7.2s;animation-direction:reverse}
+@keyframes caseupOrbit{from{transform:rotate(0deg) translateX(62px) rotate(0deg)}to{transform:rotate(360deg) translateX(62px) rotate(-360deg)}}
+.flying-items-editor{margin:12px 0 15px;padding:12px;border:1px solid #3c5269;border-radius:14px;background:#142131}
+.flying-item-slots{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:190px;margin:10px auto 0}
+.profile-name-row{gap:7px;align-items:center;justify-content:center;flex-wrap:wrap}
+.player-identity{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.player-avatar-mini{width:30px;height:30px;min-width:30px;border-radius:9px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#245b50,#182a3d);border:1px solid #477b70;font-size:16px;font-weight:900}
+.player-avatar-mini img{width:100%;height:100%;object-fit:cover}
+.player-name-wrap{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}
+.player-name-decoration{display:inline-flex;align-items:center;font-size:15px;filter:drop-shadow(0 0 5px #ffffff55)}
+.leaderboard-row .player{display:flex;align-items:center;gap:8px;min-width:0}
+.friends-player-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;margin:5px 0;padding:10px 12px}
+.friends-player-row .player-name-wrap{flex:1}
+#friendProfileNameItem{display:inline-flex}
+@media(prefers-reduced-motion:reduce){.flying-orbit-item{animation-duration:24s}}
+</style>
 
 </body></html>
 <style id="game-treasure-art-style">
