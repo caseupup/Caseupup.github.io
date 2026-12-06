@@ -2272,7 +2272,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   $('rfStake').disabled=!!(round&&round.status==='bonus');
   $('rfStakeLabel').textContent=fmtN(round?.stake||Number(cfg.stake)||0);
   $('rfWinLabel').textContent=fmtN(round?.status==='bonus'?Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)):round?.lastPayout||0);
-  $('rfBonusLabel').textContent=round?.status==='bonus'?`×${Number(round.bonusWinX||0).toFixed(2)}`:'—';
+  $('rfBonusLabel').textContent=round?.status==='bonus'?`×${Number(round.bonusSealX||0).toFixed(2)}`:'—';
   $('rfSpin').textContent=round?.status==='bonus'?'ФРИСПИН':'КРУТИТЬ';
   $('rfSpin').disabled=spinning||round?.status==='bonus';
   $('rfStakeMinus').disabled=!!(round?.status==='bonus');$('rfStakePlus').disabled=!!(round?.status==='bonus');
