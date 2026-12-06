@@ -2192,7 +2192,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   {id:'obsidian',name:'Обсидиан',art:'Обсидиан',p:[2.7594,10.7087,26.9869]}
  ];
  const sealDefs=[
-  {x:2,p:3},{x:3,p:2.1},{x:5,p:1},{x:10,p:0.7681},
+  {x:2,p:1.4},{x:3,p:2.1},{x:5,p:1},{x:10,p:0.7681},
   {x:12,p:0.4798},{x:15,p:0.3696},{x:20,p:0.2010},{x:25,p:0.1441},
   {x:50,p:0.0357},{x:100,p:0.0137},{x:250,p:0.0048974},{x:500,p:0.00124871}
  ];
@@ -2206,6 +2206,15 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  try{cfg={...cfg,...JSON.parse(localStorage.getItem(CFG)||'{}')};round=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){round=null}
  const fmtN=n=>typeof fmt==='function'?fmt(Math.floor(Number(n)||0)):Math.floor(Number(n)||0).toLocaleString('ru-RU');
  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(round));localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){console.warn('RuneForge save failed',e)}};
+ // A page reload ends an unfinished free-spin bonus: credit the accumulated win once,
+ // then close the bonus so no free spins resume after refresh.
+ if(round?.status==='bonus'){
+  const recoveredPayout=Math.max(0,Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)));
+  round.status='done';round.remaining=0;round.lastPayout=recoveredPayout;round.recoveredAfterReload=true;
+  if(recoveredPayout>0){state.balance+=recoveredPayout;addWon(recoveredPayout)}
+  if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;
+  save();persist();
+ }
  const art=name=>typeof iconFor==='function'?iconFor(name,'Редкий'):`<span>${name}</span>`;
  const randomInt=n=>Math.floor(Math.random()*n);
  const payoutTier=count=>count>=12?2:count>=10?1:count>=8?0:-1;
@@ -2292,7 +2301,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   $('rfHint').textContent=`Накопленный выигрыш бонуса: ×${round.bonusWinX.toFixed(4)}. Осталось спинов: ${round.remaining}.`;
   if(round.remaining<=0)settleBonus();
  }
- async function autoBonusLoop(){await autoBonusLoop()}
+ async function autoBonusLoop(){while(round?.status==='bonus'&&round.remaining>0){await new Promise(resolve=>setTimeout(resolve,220));await bonusSpinInternal()}}
  $('openRuneForge').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.add('hidden');$('minesGame').classList.add('hidden');$('runeforgeGame').classList.remove('hidden');update();if(round?.status==='bonus'&&!spinning){spinning=true;$('rfSpin').disabled=true;autoBonusLoop().finally(()=>{spinning=false;update()})}window.scrollTo({top:0,behavior:'smooth'})});
  $('backFromRuneForge').addEventListener('click',()=>{$('runeforgeGame').classList.add('hidden');$('gamesHome').classList.remove('hidden')});
  $('rfSpin').addEventListener('click',spin);$('rfStake').addEventListener('input',e=>{if(round?.status==='bonus')return;cfg.stake=e.target.value;persist();$('rfStakeLabel').textContent=fmtN(Number(cfg.stake)||0)});
