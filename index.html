@@ -579,7 +579,8 @@ input,select,textarea{font-size:16px;max-width:100%}
    <div class="runeforge-head"><div><div class="runeforge-kicker">CASEUP ORIGINAL</div><h2>ᚱ RuneForge</h2><p>Собирай руны, активируй печати и забирай награды</p></div><div class="runeforge-balance"><small>БАЛАНС</small><b id="rfBalance">0</b><span>апов</span></div></div>
    <div class="runeforge-status"><div><small>СТАВКА</small><b id="rfStakeLabel">1 000</b></div><div><small>ВЫИГРЫШ</small><b id="rfWinLabel">0</b></div><div><small>БОНУС</small><b id="rfBonusLabel">—</b></div></div>
    <div class="runeforge-reels-wrap"><div class="runeforge-reels" id="rfReels" aria-label="Игровое поле 6 на 5"></div><div class="runeforge-result" id="rfResult">ПОПЫТАЙ УДАЧУ</div></div>
-   <div class="runeforge-controls"><button class="runeforge-spin" id="rfSpin" type="button">КРУТИТЬ</button><div class="runeforge-stake"><button id="rfStakeMinus" type="button" aria-label="Уменьшить ставку">−</button><div><small>СУММА СТАВКИ</small><input id="rfStake" type="number" min="1" step="1" value="1000" inputmode="numeric"></div><button id="rfStakePlus" type="button" aria-label="Увеличить ставку">＋</button></div><div class="runeforge-bonus-progress hidden" id="rfBonusProgress"></div></div>
+   <div class="runeforge-controls"><button class="runeforge-spin" id="rfSpin" type="button">КРУТИТЬ</button><div class="runeforge-stake"><button id="rfStakeMinus" type="button" aria-label="Уменьшить ставку">−</button><div><small>СУММА СТАВКИ</small><input id="rfStake" type="number" min="1" step="1" value="1000" inputmode="numeric"></div><button id="rfStakePlus" type="button" aria-label="Увеличить ставку">＋</button></div><button class="rf-buy-bonus" id="rfBuyBonus" type="button">КУПИТЬ БОНУС · 100× СТАВКИ</button><div class="runeforge-bonus-progress hidden" id="rfBonusProgress"></div></div>
+   <div class="rf-modal hidden" id="rfBonusModal" role="dialog" aria-modal="true"><div class="rf-modal-card"><div class="rf-modal-kicker">CASEUP BONUS</div><h3 id="rfModalTitle">БОНУС ЗАВЕРШЁН!</h3><div class="rf-modal-value" id="rfModalValue">0</div><p id="rfModalText">Итоговый выигрыш</p><button id="rfModalClose" type="button">ПРОДОЛЖИТЬ</button><button id="rfModalBuy" class="hidden" type="button">КУПИТЬ БОНУС</button></div></div>
    <div class="runeforge-paytable"><h3>РУНЫ И ВЫПЛАТЫ</h3><div class="runeforge-paygrid" id="rfPaytable"></div><div class="runeforge-rules"><div><b>Печати</b><span>Множители печатей складываются и умножают сумму выигрышных рун. Без совпадений печати не дают выплату.</span></div><div><b>Короны</b><span>4 и более корон запускают 15 фриспинов.</span></div><div><b>Жетоны во фриспинах</b><span>3 = +5 · 4 = +8 · 5–6 = +10 спинов. Дополнительные спины суммируются.</span></div></div></div>
    <div class="runeforge-hint" id="rfHint">Совпадения считаются по всему полю 6×5.</div>
   </div>
@@ -2229,7 +2230,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   return {type:'rune',id:'lightning'};
  }
  function makeGrid(bonus=false){return Array.from({length:30},()=>makeSymbol(bonus))}
- function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune')counts[s.id]=(counts[s.id]||0)+1;else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
+ function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune')counts[s.id]=(counts[s.id]||0)+1;else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}else if(s.type==='token'){tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
  function symbolHTML(s){if(s.type==='rune'){const d=runeDefs.find(x=>x.id===s.id);return `<div class="rf-cell" data-rune="${s.id}">${art(d.art)}</div>`}if(s.type==='seal')return `<div class="rf-cell rf-seal"><span class="rf-seal-mark">×${s.x}</span></div>`;if(s.type==='crown')return `<div class="rf-cell rf-crown"><img class="rf-crown-art" src="${crownArt}" alt="Бонусный жетон"></div>`;return `<div class="rf-cell rf-token">${art('Обсидиановый жетон')}</div>`}
  function renderGrid(grid,winningIds=[]){$('rfReels').innerHTML=grid.map(s=>symbolHTML(s)).join('');if(winningIds.length){document.querySelectorAll('#rfReels [data-rune]').forEach(el=>{if(winningIds.includes(el.dataset.rune))el.classList.add('win-highlight')})}}
  async function animateInitialGrid(grid){
@@ -2266,10 +2267,28 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
 
  function paytable(){ $('rfPaytable').innerHTML=runeDefs.map(d=>`<div class="rf-payrow">${art(d.art)}<div><b>${d.name}</b><span>8–9: ×${d.p[0]} · 10–11: ×${d.p[1]} · 12+: ×${d.p[2]}</span></div></div>`).join('') }
  function result(text,kind=''){const el=$('rfResult');el.textContent=text;el.className='runeforge-result'+(kind?' '+kind:'')}
- function update(){ $('rfBalance').textContent=fmtN(state.balance);$('rfStake').value=round&&round.status==='bonus'?round.stake:cfg.stake;$('rfStake').disabled=!!(round&&round.status==='bonus');$('rfStakeLabel').textContent=fmtN(round?.stake||Number(cfg.stake)||0);$('rfWinLabel').textContent=fmtN(round?.status==='bonus'?Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)):round?.lastPayout||0);$('rfBonusLabel').textContent=round?.status==='bonus'?`${round.remaining} СПИНОВ`:'—';$('rfSpin').textContent=round?.status==='bonus'?'ФРИСПИН':'КРУТИТЬ';$('rfSpin').disabled=spinning;$('rfStakeMinus').disabled=!!(round?.status==='bonus');$('rfStakePlus').disabled=!!(round?.status==='bonus');$('rfBonusProgress').classList.toggle('hidden',round?.status!=='bonus');if(round?.status==='bonus')$('rfBonusProgress').textContent=`БОНУС: осталось ${round.remaining} спинов · общий выигрыш ${fmtN(Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)))} апов (×${round.bonusWinX.toFixed(4)}) · дополнительных спинов: ${round.extraSpins}`;
+ function update(){
+  $('rfBalance').textContent=fmtN(state.balance);
+  $('rfStake').value=round&&round.status==='bonus'?round.stake:cfg.stake;
+  $('rfStake').disabled=!!(round&&round.status==='bonus');
+  $('rfStakeLabel').textContent=fmtN(round?.stake||Number(cfg.stake)||0);
+  $('rfWinLabel').textContent=fmtN(round?.status==='bonus'?Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)):round?.lastPayout||0);
+  $('rfBonusLabel').textContent=round?.status==='bonus'?`×${Number(round.bonusWinX||0).toFixed(2)}`:'—';
+  $('rfSpin').textContent=round?.status==='bonus'?'ФРИСПИН':'КРУТИТЬ';
+  $('rfSpin').disabled=spinning||round?.status==='bonus';
+  $('rfStakeMinus').disabled=!!(round?.status==='bonus');$('rfStakePlus').disabled=!!(round?.status==='bonus');
+  $('rfBuyBonus').disabled=spinning||round?.status==='bonus';
+  $('rfBuyBonus').textContent=`КУПИТЬ БОНУС · ${fmtN((Number(cfg.stake)||1)*100)} АПОВ`;
+  $('rfBonusProgress').classList.toggle('hidden',round?.status!=='bonus');
+  if(round?.status==='bonus')$('rfBonusProgress').textContent=`БОНУС: ${Math.max(0,(round.totalSpins||15)-round.remaining)}/${round.totalSpins||15} · осталось ${round.remaining} · общий выигрыш ${fmtN(Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)))} апов (×${Number(round.bonusWinX||0).toFixed(4)}) · дополнительных спинов: ${round.extraSpins||0}`;
   if(round?.grid)renderGrid(round.grid,round.lastWins||[]);else renderGrid(makeGrid(false));
  }
- function settleBonus(){const payout=Math.floor(round.stake*round.bonusWinX);round.status='done';round.lastPayout=payout;state.balance+=payout;addWon(payout);if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;persist();save();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Можно крутить снова.`}
+ function showBonusModal(title,payout,multiplier){
+  $('rfModalTitle').textContent=title;$('rfModalValue').textContent=fmtN(payout)+' АПОВ';$('rfModalClose').textContent='ПРОДОЛЖИТЬ';$('rfModalClose').classList.remove('hidden');$('rfModalBuy').classList.add('hidden');
+  $('rfModalText').textContent=`Итоговый выигрыш · общий множитель ×${Number(multiplier||0).toFixed(4)}`;
+  $('rfBonusModal').classList.remove('hidden');
+ }
+ function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);round.status='done';round.remaining=0;round.lastPayout=payout;state.balance+=payout;if(payout>0)addWon(payout);if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;persist();save();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
  async function spin(){
   if(spinning)return;
   if(round?.status==='bonus')return;
@@ -2301,6 +2320,31 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
     : 'Нужно минимум 8 одинаковых рун. Печати без совпадений не оплачиваются.';
   }finally{spinning=false;update()}
  }
+ async function buyBonus(){
+  if(spinning||round?.status==='bonus')return;
+  const stake=Math.max(1,Math.floor(Number($('rfStake').value)||0));
+  if(!Number.isFinite(stake)||stake<1){result('ВВЕДИ СТАВКУ');return}
+  const price=stake*100;
+  if(!Number.isSafeInteger(price)||price>state.balance){window.caseupShowBalanceShortage?.();result('НЕ ХВАТАЕТ АПОВ');return}
+  $('rfModalTitle').textContent='КУПИТЬ БОНУС?';$('rfModalValue').textContent=fmtN(price)+' АПОВ';
+  $('rfModalText').textContent='15 автоматических фриспинов · стоимость 100× текущей ставки';
+  $('rfModalClose').textContent='ОТМЕНА';$('rfModalClose').classList.remove('hidden');$('rfModalBuy').textContent=`КУПИТЬ ЗА ${fmtN(price)}`;$('rfModalBuy').classList.remove('hidden');
+  $('rfBonusModal').classList.remove('hidden');
+ }
+ async function confirmBuyBonus(){
+  if(spinning||round?.status==='bonus')return;
+  const stake=Math.max(1,Math.floor(Number($('rfStake').value)||0)),price=stake*100;
+  $('rfBonusModal').classList.add('hidden');
+  if(!Number.isSafeInteger(price)||price>state.balance){window.caseupShowBalanceShortage?.();result('НЕ ХВАТАЕТ АПОВ');return}
+  spinning=true;update();
+  try{
+   state.balance-=price;cfg.stake=String(stake);
+   round={status:'bonus',stake,grid:makeGrid(true),lastWins:[],remaining:15,totalSpins:15,extraSpins:0,bonusWinX:0,bonusPurchased:true,bonusCost:price,createdAt:Date.now()};
+   persist();save();update();result('БОНУС КУПЛЕН · 15 ФРИСПИНОВ','bonus');
+   $('rfHint').textContent=`Бонус куплен за ${fmtN(price)} апов. Все выигрыши будут начислены одной суммой после последнего вращения.`;
+   await autoBonusLoop();
+  }finally{spinning=false;update()}
+ }
  async function bonusSpinInternal(){
   if(!round||round.status!=='bonus'||round.remaining<=0)return;
   $('rfSpin').disabled=true;
@@ -2312,7 +2356,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   const extra=ev.tokens>=3?(ev.tokens===3?5:ev.tokens===4?8:10):0;
   if(extra){round.remaining+=extra;round.totalSpins+=extra;round.extraSpins+=extra}
   persist();update();
-  const tokenText=extra?` · ${ev.tokens} КОРОНЫ: +${extra} СПИНОВ`:'';
+  const tokenText=extra?` · ${ev.tokens} ЖЕТОНОВ: +${extra} СПИНОВ`:'';
   result(`ФРИСПИН · +×${ev.totalX.toFixed(4)}${tokenText}`,'bonus');
   $('rfHint').textContent=`Накопленный выигрыш бонуса: ×${round.bonusWinX.toFixed(4)}. Осталось спинов: ${round.remaining}.`;
   if(round.remaining<=0)settleBonus();
@@ -2320,7 +2364,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  async function autoBonusLoop(){while(round?.status==='bonus'&&round.remaining>0){await new Promise(resolve=>setTimeout(resolve,220));if(round?.status!=='bonus'||round.remaining<=0)break;await bonusSpinInternal()}if(round?.status==='bonus'&&round.remaining<=0)settleBonus()}
  $('openRuneForge').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.add('hidden');$('minesGame').classList.add('hidden');$('runeforgeGame').classList.remove('hidden');update();if(round?.status==='bonus'&&!spinning){spinning=true;$('rfSpin').disabled=true;autoBonusLoop().finally(()=>{spinning=false;update()})}window.scrollTo({top:0,behavior:'smooth'})});
  $('backFromRuneForge').addEventListener('click',()=>{$('runeforgeGame').classList.add('hidden');$('gamesHome').classList.remove('hidden')});
- $('rfSpin').addEventListener('click',spin);$('rfStake').addEventListener('input',e=>{if(round?.status==='bonus')return;cfg.stake=e.target.value;persist();$('rfStakeLabel').textContent=fmtN(Number(cfg.stake)||0)});
+ $('rfSpin').addEventListener('click',spin);$('rfBuyBonus').addEventListener('click',buyBonus);$('rfModalClose').addEventListener('click',()=>$('rfBonusModal').classList.add('hidden'));$('rfModalBuy').addEventListener('click',confirmBuyBonus);$('rfBonusModal').addEventListener('click',e=>{if(e.target===$('rfBonusModal'))$('rfBonusModal').classList.add('hidden')});$('rfStake').addEventListener('input',e=>{if(round?.status==='bonus')return;cfg.stake=e.target.value;persist();$('rfStakeLabel').textContent=fmtN(Number(cfg.stake)||0)});
  $('rfStakeMinus').addEventListener('click',()=>{if(round?.status==='bonus')return;const n=Math.max(1,Math.floor(Number($('rfStake').value)||1)-100);$('rfStake').value=n;cfg.stake=String(n);persist();$('rfStakeLabel').textContent=fmtN(n)});
  $('rfStakePlus').addEventListener('click',()=>{if(round?.status==='bonus')return;const n=Math.max(1,Math.floor(Number($('rfStake').value)||0)+100);$('rfStake').value=n;cfg.stake=String(n);persist();$('rfStakeLabel').textContent=fmtN(n)});
  $('rfStake').addEventListener('change',()=>{if(round?.status==='bonus')return;const n=Math.max(1,Math.floor(Number($('rfStake').value)||1));$('rfStake').value=n;cfg.stake=String(n);persist();$('rfStakeLabel').textContent=fmtN(n)});
@@ -2330,6 +2374,13 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
 </script>
 
 
+<style id="runeforge-video-bonus-style">
+.rf-buy-bonus{width:100%;margin-top:9px;min-height:44px;border:1px solid #8060b7;border-radius:4px;background:linear-gradient(110deg,#352052,#1b1b35 55%,#3b2458);color:#e9d8ff;font-size:12px;font-weight:1000;letter-spacing:1.2px;box-shadow:inset 0 0 0 1px #b58be933,0 5px 15px #0005}
+.rf-buy-bonus:disabled{opacity:.45;cursor:not-allowed}
+.rf-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:#050713d9;backdrop-filter:blur(7px)}
+.rf-modal.hidden{display:none!important}.rf-modal-card{width:min(100%,360px);padding:26px 20px 20px;text-align:center;border:1px solid #c99a55;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#49305f,#171629 60%,#0c1220);box-shadow:0 20px 70px #000b,0 0 35px #b77cff33;color:#fff}
+.rf-modal-kicker{font-size:10px;letter-spacing:3px;color:#d4a9ff;font-weight:900}.rf-modal-card h3{margin:10px 0;color:#ffe0a4;font-size:20px;letter-spacing:1px}.rf-modal-value{margin:18px 0 8px;font-size:clamp(28px,8vw,42px);font-weight:1000;color:#6df0bd;text-shadow:0 0 20px #4de7b455;overflow-wrap:anywhere}.rf-modal-card p{color:#b9c3dc;font-size:12px}.rf-modal-card button.hidden{display:none!important}.rf-modal-card button{width:100%;min-height:48px;margin-top:12px;border:1px solid #d5a35b;border-radius:5px;background:linear-gradient(110deg,#62401f,#38233d);color:#fff0d6;font-weight:1000;letter-spacing:1px}
+</style>
 <style id="runeforge-reel-animation-and-crown">
 /* Smooth vertical reel drop, matching the reference spin */
 #rfReels .rf-cell{will-change:transform,filter,opacity;backface-visibility:hidden}
