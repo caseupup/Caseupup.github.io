@@ -2191,7 +2191,15 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   {id:'token',name:'Обсидиановый жетон',art:'Обсидиановый жетон',p:[2.1708,5.3813,15.9398]},
   {id:'obsidian',name:'Обсидиан',art:'Обсидиан',p:[2.7594,10.7087,26.9869]}
  ];
- const sealXs=[2,3,4,5,6,8,10,12,15,20,25,50,100,250,500];
+ const sealDefs=[
+  {x:2,p:3},{x:3,p:2.1},{x:5,p:1},{x:10,p:0.7681},
+  {x:12,p:0.4798},{x:15,p:0.3696},{x:20,p:0.2010},{x:25,p:0.1441},
+  {x:50,p:0.0357},{x:100,p:0.0137},{x:250,p:0.0048974},{x:500,p:0.00124871}
+ ];
+ const crownChance=2.879, bonusTokenChance=8.5;
+ const sealChanceTotal=sealDefs.reduce((a,b)=>a+b.p,0);
+ const runeWeightTotal=100;
+ const runeChance=100-crownChance-sealChanceTotal;
  let cfg={stake:'1000'},round=null;
  try{cfg={...cfg,...JSON.parse(localStorage.getItem(CFG)||'{}')};round=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){round=null}
  const fmtN=n=>typeof fmt==='function'?fmt(Math.floor(Number(n)||0)):Math.floor(Number(n)||0).toLocaleString('ru-RU');
@@ -2199,18 +2207,35 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  const art=name=>typeof iconFor==='function'?iconFor(name,'Редкий'):`<span>${name}</span>`;
  const randomInt=n=>Math.floor(Math.random()*n);
  const payoutTier=count=>count>=12?2:count>=10?1:count>=8?0:-1;
- function makeSymbol(bonus){const r=Math.random();if(bonus&&r<.085)return {type:'token'};if(r<(bonus?.155:.12))return {type:'seal',x:sealXs[randomInt(sealXs.length)]};if(r<(bonus?.205:.20))return {type:'crown'};const ix=randomInt(runeDefs.length);return {type:'rune',id:runeDefs[ix].id};}
+ function makeSymbol(bonus){
+  let roll=Math.random()*100;
+  if(bonus){if(roll<bonusTokenChance)return {type:'token'};roll-=bonusTokenChance;}
+  if(roll<crownChance)return {type:'crown'};roll-=crownChance;
+  for(const seal of sealDefs){if(roll<seal.p)return {type:'seal',x:seal.x};roll-=seal.p;}
+  // Rune percentages are relative weights and are normalized into the remaining cell probability.
+  let runeRoll=Math.random()*runeWeightTotal;
+  for(const d of runeDefs){runeRoll-=({lightning:28,power:21,rune:17,soul:13,evil:9,hammer:6,token:4,obsidian:2}[d.id]);if(runeRoll<0)return {type:'rune',id:d.id};}
+  return {type:'rune',id:'lightning'};
+ }
  function makeGrid(bonus=false){return Array.from({length:30},()=>makeSymbol(bonus))}
  function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune')counts[s.id]=(counts[s.id]||0)+1;else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown')crowns++;else if(s.type==='token')tokens++});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
- function symbolHTML(s){if(s.type==='rune'){const d=runeDefs.find(x=>x.id===s.id);return `<div class="rf-cell" data-rune="${s.id}">${art(d.art)}</div>`}if(s.type==='seal')return `<div class="rf-cell rf-seal"><span class="rf-seal-mark">×${s.x}</span></div>`;if(s.type==='crown')return `<div class="rf-cell rf-crown">${art('Корона')}</div>`;return `<div class="rf-cell rf-token">${art('Обсидиановый жетон')}</div>`}
+ function symbolHTML(s){if(s.type==='rune'){const d=runeDefs.find(x=>x.id===s.id);return `<div class="rf-cell" data-rune="${s.id}">${art(d.art)}</div>`}if(s.type==='seal')return `<div class="rf-cell rf-seal"><span class="rf-seal-mark">×${s.x}</span></div>`;if(s.type==='crown')return `<div class="rf-cell rf-crown"><svg class="rf-spiked-crown" viewBox="0 0 100 100" aria-label="Корона с шипами"><path d="M10 35 L22 50 L27 12 L38 49 L43 20 L51 50 L58 8 L66 50 L73 18 L78 50 L90 35 L82 82 L18 82Z" fill="#f8b92e" stroke="#ffe8a0" stroke-width="5" stroke-linejoin="round"/><path d="M18 85 L82 85 L78 94 L22 94Z" fill="#b86a18" stroke="#ffda75" stroke-width="3"/><path d="M27 18 L30 47 M43 25 L46 47 M58 14 L60 47 M73 24 L75 47" stroke="#fff4c0" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="64" r="4" fill="#52d9ff"/><circle cx="50" cy="64" r="5" fill="#ff416b" stroke="#ffe0a2" stroke-width="2"/><circle cx="68" cy="64" r="4" fill="#52d9ff"/></svg></div>`;return `<div class="rf-cell rf-token">${art('Обсидиановый жетон')}</div>`}
  function renderGrid(grid,winningIds=[]){$('rfReels').innerHTML=grid.map(s=>symbolHTML(s)).join('');if(winningIds.length){document.querySelectorAll('#rfReels [data-rune]').forEach(el=>{if(winningIds.includes(el.dataset.rune))el.classList.add('win-highlight')})}}
+ async function animateGrid(grid,winningIds=[]){
+  renderGrid(grid,[]);
+  const cells=[...$('rfReels').children];
+  cells.forEach((el,i)=>{el.classList.add('rf-drop-spin');el.style.animationDelay=`${(i%6)*35+(Math.floor(i/6))*18}ms`});
+  await new Promise(resolve=>setTimeout(resolve,1250));
+  cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
+  if(winningIds.length)document.querySelectorAll('#rfReels [data-rune]').forEach(el=>{if(winningIds.includes(el.dataset.rune))el.classList.add('win-highlight')});
+ }
  function paytable(){ $('rfPaytable').innerHTML=runeDefs.map(d=>`<div class="rf-payrow">${art(d.art)}<div><b>${d.name}</b><span>8–9: ×${d.p[0]} · 10–11: ×${d.p[1]} · 12+: ×${d.p[2]}</span></div></div>`).join('') }
  function result(text,kind=''){const el=$('rfResult');el.textContent=text;el.className='runeforge-result'+(kind?' '+kind:'')}
  function update(){ $('rfBalance').textContent=fmtN(state.balance);$('rfStake').value=round&&round.status==='bonus'?round.stake:cfg.stake;$('rfStake').disabled=!!(round&&round.status==='bonus');$('rfStakeLabel').textContent=fmtN(round?.stake||Number(cfg.stake)||0);$('rfWinLabel').textContent=fmtN(round?.status==='bonus'?round.bonusWin:round?.lastPayout||0);$('rfBonusLabel').textContent=round?.status==='bonus'?`${round.remaining} СПИНОВ`:'—';$('rfSpin').textContent=round?.status==='bonus'?'ФРИСПИН':'КРУТИТЬ';$('rfSpin').disabled=false;$('rfStakeMinus').disabled=!!(round?.status==='bonus');$('rfStakePlus').disabled=!!(round?.status==='bonus');$('rfBonusProgress').classList.toggle('hidden',round?.status!=='bonus');if(round?.status==='bonus')$('rfBonusProgress').textContent=`БОНУС: осталось ${round.remaining} спинов · накоплено ×${round.bonusWinX.toFixed(4)} · всего добавлено ${round.extraSpins} спинов`;
   if(round?.grid)renderGrid(round.grid,round.lastWins||[]);else renderGrid(makeGrid(false));
  }
  function settleBonus(){const payout=Math.floor(round.stake*round.bonusWinX);round.status='done';round.lastPayout=payout;state.balance+=payout;addWon(payout);if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;persist();save();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Можно крутить снова.`}
- function spin(){
+ async function spin(){
   if(round?.status==='bonus'){bonusSpin();return}
   const stake=Math.floor(Number($('rfStake').value));
   if(!Number.isFinite(stake)||stake<1){result('ВВЕДИ СТАВКУ');return}
@@ -2233,7 +2258,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    ? `Совпадения: ${ev.wins.map(w=>`${runeDefs.find(d=>d.id===w.id).name} (${w.count})`).join(', ')}. Руны ×${ev.rawX.toFixed(4)} ${ev.sealTotal?`· печати ×${ev.sealTotal}`:''}. Итог ×${ev.totalX.toFixed(4)}.`
    : 'Нужно минимум 8 одинаковых рун. Печати без совпадений не оплачиваются.';
  }
- function bonusSpin(){if(!round||round.status!=='bonus'||round.remaining<=0)return;const grid=makeGrid(true),ev=evaluate(grid);round.grid=grid;round.lastWins=ev.wins.map(w=>w.id);round.bonusWinX+=ev.totalX;round.remaining--;let extra=0;if(ev.tokens>=3)extra=ev.tokens===3?5:ev.tokens===4?8:10;if(extra){round.remaining+=extra;round.totalSpins+=extra;round.extraSpins+=extra}persist();update();const tokenText=extra?` · ${ev.tokens} ЖЕТОНА: +${extra} СПИНОВ`:'';result(`ФРИСПИН · +×${ev.totalX.toFixed(4)}${tokenText}`,'bonus');$('rfHint').textContent=`Накопленный выигрыш бонуса: ×${round.bonusWinX.toFixed(4)}. Осталось спинов: ${round.remaining}.`;if(round.remaining<=0)settleBonus();else update()}
+ async function bonusSpin(){if(!round||round.status!=='bonus'||round.remaining<=0)return;const grid=makeGrid(true),ev=evaluate(grid);$('rfSpin').disabled=true;await animateGrid(grid,ev.wins.map(w=>w.id));round.grid=grid;round.lastWins=ev.wins.map(w=>w.id);round.bonusWinX+=ev.totalX;round.remaining--;let extra=0;if(ev.tokens>=3)extra=ev.tokens===3?5:ev.tokens===4?8:10;if(extra){round.remaining+=extra;round.totalSpins+=extra;round.extraSpins+=extra}persist();update();const tokenText=extra?` · ${ev.tokens} ЖЕТОНА: +${extra} СПИНОВ`:'';result(`ФРИСПИН · +×${ev.totalX.toFixed(4)}${tokenText}`,'bonus');$('rfHint').textContent=`Накопленный выигрыш бонуса: ×${round.bonusWinX.toFixed(4)}. Осталось спинов: ${round.remaining}.`;if(round.remaining<=0)settleBonus();else update()}
  $('openRuneForge').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.add('hidden');$('minesGame').classList.add('hidden');$('runeforgeGame').classList.remove('hidden');update();window.scrollTo({top:0,behavior:'smooth'})});
  $('backFromRuneForge').addEventListener('click',()=>{$('runeforgeGame').classList.add('hidden');$('gamesHome').classList.remove('hidden')});
  $('rfSpin').addEventListener('click',spin);$('rfStake').addEventListener('input',e=>{if(round?.status==='bonus')return;cfg.stake=e.target.value;persist();$('rfStakeLabel').textContent=fmtN(Number(cfg.stake)||0)});
@@ -2245,6 +2270,21 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
 })();
 </script>
 
+
+<style id="runeforge-reel-animation-and-crown">
+/* Smooth vertical reel drop, matching the reference spin */
+#rfReels .rf-cell{will-change:transform,filter,opacity;backface-visibility:hidden}
+#rfReels .rf-cell.rf-drop-spin{animation:rfSmoothDrop 1.08s cubic-bezier(.18,.72,.24,1) both}
+@keyframes rfSmoothDrop{
+  0%{transform:translateY(-145%) scale(.88);filter:blur(4px);opacity:.12}
+  38%{transform:translateY(12%) scale(1.025);filter:blur(1.5px);opacity:1}
+  66%{transform:translateY(-5%) scale(.99);filter:blur(.3px)}
+  100%{transform:translateY(0) scale(1);filter:blur(0);opacity:1}
+}
+.rf-spiked-crown{width:84%;height:84%;overflow:visible;filter:drop-shadow(0 3px 5px #000b)}
+#rfSpin:disabled{opacity:.68;cursor:wait}
+@media(prefers-reduced-motion:reduce){#rfReels .rf-cell.rf-drop-spin{animation-duration:.01ms}}
+</style>
 </body></html>
 <style id="game-treasure-art-style">
 #openTreasureGame{position:relative;}
