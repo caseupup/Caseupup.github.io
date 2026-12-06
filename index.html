@@ -2091,6 +2091,46 @@ onAuthStateChanged(auth, async user => {
 <script id="caseup-balance-shortage-guards">
 document.addEventListener('click',function(e){const t=e.target.closest('#open');if(t){const c=window.CASES?.[window.selected]||null;if(c&&window.state&&state.balance<c.price){e.preventDefault();e.stopImmediatePropagation();window.caseupShowBalanceShortage?.();}}},true);
 </script>
+
+<style id="caseup-games-home-layout-final">
+/* Ровные карточки игр, таблица отдельной строкой ниже */
+#gamesHome{
+  display:flex !important;
+  flex-flow:row wrap !important;
+  align-items:stretch !important;
+  justify-content:center !important;
+  gap:10px !important;
+  width:100% !important;
+}
+#gamesHome > #openTreasureGame,
+#gamesHome > #openMinesGame{
+  display:flex !important;
+  flex:0 0 calc(50% - 5px) !important;
+  width:calc(50% - 5px) !important;
+  max-width:calc(50% - 5px) !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  aspect-ratio:1 / 1 !important;
+  margin:0 !important;
+  box-sizing:border-box !important;
+}
+#gamesHome > #openTreasureGame{order:1 !important}
+#gamesHome > #openMinesGame{order:2 !important}
+#gamesHome > .leaderboard{
+  order:3 !important;
+  flex:0 0 100% !important;
+  width:100% !important;
+  max-width:100% !important;
+  box-sizing:border-box !important;
+  margin:14px 0 0 !important;
+}
+@media(max-width:360px){
+  #gamesHome{gap:7px !important}
+  #gamesHome > #openTreasureGame,
+  #gamesHome > #openMinesGame{flex-basis:calc(50% - 3.5px) !important;width:calc(50% - 3.5px) !important;max-width:calc(50% - 3.5px) !important}
+}
+</style>
+
 </body></html>
 <style id="game-treasure-art-style">
 #openTreasureGame{position:relative;}
