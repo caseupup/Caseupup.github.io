@@ -581,7 +581,7 @@ input,select,textarea{font-size:16px;max-width:100%}
    <div class="runeforge-reels-wrap"><div class="runeforge-reels" id="rfReels" aria-label="Игровое поле 6 на 5"></div><div class="runeforge-result" id="rfResult">ПОПЫТАЙ УДАЧУ</div></div>
    <div class="runeforge-controls"><button class="runeforge-spin" id="rfSpin" type="button">КРУТИТЬ</button><div class="runeforge-stake"><button id="rfStakeMinus" type="button" aria-label="Уменьшить ставку">−</button><div><small>СУММА СТАВКИ</small><input id="rfStake" type="number" min="1" step="1" value="1000" inputmode="numeric"></div><button id="rfStakePlus" type="button" aria-label="Увеличить ставку">＋</button></div><button class="rf-buy-bonus" id="rfBuyBonus" type="button">КУПИТЬ БОНУС · 100× СТАВКИ</button><div class="runeforge-bonus-progress hidden" id="rfBonusProgress"></div></div>
    <div class="rf-modal hidden" id="rfBonusModal" role="dialog" aria-modal="true"><div class="rf-modal-card"><div class="rf-modal-kicker">CASEUP BONUS</div><h3 id="rfModalTitle">БОНУС ЗАВЕРШЁН!</h3><div class="rf-modal-value" id="rfModalValue">0</div><p id="rfModalText">Итоговый выигрыш</p><button id="rfModalClose" type="button">ПРОДОЛЖИТЬ</button><button id="rfModalBuy" class="hidden" type="button">КУПИТЬ БОНУС</button></div></div>
-   <div class="runeforge-paytable"><h3>РУНЫ И ВЫПЛАТЫ</h3><div class="runeforge-paygrid" id="rfPaytable"></div><div class="runeforge-rules"><div><b>Печати</b><span>Множители печатей складываются и умножают сумму выигрышных рун. Без совпадений печати не дают выплату.</span></div><div><b>Короны</b><span>4 и более корон запускают 15 фриспинов.</span></div><div><b>Жетоны во фриспинах</b><span>3 = +5 · 4 = +8 · 5–6 = +10 спинов. Дополнительные спины суммируются.</span></div></div></div>
+   <div class="runeforge-paytable"><h3>РУНЫ И ВЫПЛАТЫ</h3><div class="runeforge-paygrid" id="rfPaytable"></div><div class="runeforge-rules"><div><b>Печати</b><span>Совпадения рун дают выплату сами по себе. Множители печатей складываются и увеличивают выигрыш. Без совпадений печати не дают выплату.</span></div><div><b>Короны</b><span>4 и более корон запускают 15 фриспинов.</span></div><div><b>Жетоны во фриспинах</b><span>3 = +5 · 4 = +8 · 5–6 = +10 спинов. Дополнительные спины суммируются.</span></div></div></div>
    <div class="runeforge-hint" id="rfHint">Совпадения считаются по всему полю 6×5.</div>
   </div>
  </section>
@@ -2230,7 +2230,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   return {type:'rune',id:'lightning'};
  }
  function makeGrid(bonus=false){return Array.from({length:30},()=>makeSymbol(bonus))}
- function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune'){counts[s.id]=(counts[s.id]||0)+1}else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0&&sealTotal>0?rawX*sealTotal:0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
+ function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune'){counts[s.id]=(counts[s.id]||0)+1}else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
  function symbolHTML(s){if(s.type==='rune'){const d=runeDefs.find(x=>x.id===s.id);return `<div class="rf-cell" data-rune="${s.id}">${art(d.art)}</div>`}if(s.type==='seal')return `<div class="rf-cell rf-seal"><span class="rf-seal-mark">×${s.x}</span></div>`;if(s.type==='crown')return `<div class="rf-cell rf-crown"><img class="rf-crown-art" src="${crownArt}" alt="Бонусный жетон"></div>`;return `<div class="rf-cell rf-token">${art('Обсидиановый жетон')}</div>`}
  function renderGrid(grid,winningIds=[]){$('rfReels').innerHTML=grid.map(s=>symbolHTML(s)).join('');if(winningIds.length){document.querySelectorAll('#rfReels [data-rune]').forEach(el=>{if(winningIds.includes(el.dataset.rune))el.classList.add('win-highlight')})}}
  async function animateInitialGrid(grid){
@@ -2302,6 +2302,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    await animateInitialGrid(grid);
    const cascade=await animateGrid(grid,false);
    ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
+   // Count bonus crowns from the final board after all cascades, not from a stale pre-animation snapshot.
+   ev.crowns=grid.reduce((n,s)=>n+(s?.type==='crown'?1:0),0);
    round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now()};
    if(ev.crowns>=4){
     round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusWinX=ev.totalX;
@@ -2359,8 +2361,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(extra){round.remaining+=extra;round.totalSpins+=extra;round.extraSpins+=extra}
   persist();update();
   const tokenText=extra?` · ${ev.tokens} БОНУСКИ: +${extra} СПИНОВ`:'';
-  result(`ФРИСПИН · +×${ev.totalX.toFixed(4)}${tokenText}`,'bonus');
-  $('rfHint').textContent=`Накопленный выигрыш бонуса: ×${round.bonusWinX.toFixed(4)}. Осталось спинов: ${round.remaining}.`;
+  const spinWin=Math.floor((Number(round.stake)||0)*(Number(ev.totalX)||0));
+  const accumulatedWin=Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0));
+  result(`ФРИСПИН · +${fmtN(spinWin)} АПОВ · ИТОГО ${fmtN(accumulatedWin)} АПОВ${tokenText}`,'bonus');
+  $('rfHint').textContent=`Выигрыш за этот фриспин: ${fmtN(spinWin)} апов. Общий выигрыш бонуса: ${fmtN(accumulatedWin)} апов (×${round.bonusWinX.toFixed(4)}). Осталось спинов: ${round.remaining}.`;
+  update();
   if(round.remaining<=0)settleBonus();
  }
  async function autoBonusLoop(){while(round?.status==='bonus'&&round.remaining>0){await new Promise(resolve=>setTimeout(resolve,220));if(round?.status!=='bonus'||round.remaining<=0)break;await bonusSpinInternal()}if(round?.status==='bonus'&&round.remaining<=0)settleBonus()}
