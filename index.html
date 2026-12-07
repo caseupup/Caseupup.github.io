@@ -683,10 +683,32 @@ function save(){
  if(window.caseupCloud&&window.caseupCloud.saveState)window.caseupCloud.saveState(state);
  renderStats();
 }
+// Balance-changing actions are committed immediately. This cancels older debounced
+// snapshots and prevents a stale Firestore snapshot from restoring the pre-bet balance.
+let balanceWriteRevision=0;
+function saveBalanceTransaction(){
+ ensureStats();
+ localStorage.setItem(KEY,JSON.stringify(state));
+ renderStats();
+ const revision=++balanceWriteRevision;
+ window.caseupLocalBalanceSyncing=true;
+ window.caseupLocalBalanceWriteUntil=Date.now()+1800;
+ if(!window.caseupCloud?.saveStateImmediate){window.caseupLocalBalanceSyncing=false;return Promise.resolve(false)}
+ return Promise.resolve(window.caseupCloud.saveStateImmediate(state)).catch(error=>{
+  console.warn('Balance transaction cloud sync failed:',error);
+  return false;
+ }).finally(()=>{
+  if(revision===balanceWriteRevision){
+   window.caseupLocalBalanceWriteUntil=Math.max(Number(window.caseupLocalBalanceWriteUntil)||0,Date.now()+700);
+   setTimeout(()=>{if(revision===balanceWriteRevision&&Date.now()>=(Number(window.caseupLocalBalanceWriteUntil)||0))window.caseupLocalBalanceSyncing=false},750);
+  }
+ });
+}
 function renderStats(){ensureStats();const st=state.stats;$('statTotalWon').textContent=fmt(st.totalWon)+' апов';$('statCasesOpened').textContent=fmt(st.casesOpened);$('statGamesPlayed').textContent=fmt(st.gamesPlayed)}
 window.caseupRenderLeaderboard=async function(rows,error=''){const host=$('leaderboardList');if(!host)return;if(error&&(!rows||!rows.length)){host.innerHTML=`<div class="empty">Не удалось загрузить таблицу лидеров. ${String(error).replace(/[<>]/g,'')}</div>`;return}const warning=error?`<div class="empty">${String(error).replace(/[<>]/g,'')}</div>`:'';if(!rows||!rows.length){host.innerHTML=warning||'<div class="empty">Пока нет результатов за сегодня. Будь первым!</div>';return}const top=rows.slice(0,5);host.innerHTML=warning+top.map((r,i)=>`<div class="leaderboard-row"><span class="rank">${i+1}.</span><span class="player" data-board-uid="${friendEscape(r.uid||'')}"><span class="player-avatar-mini">CU</span><span class="player-name-wrap">@${friendEscape(r.username||'Игрок')}</span></span><span class="score">${fmt(r.totalWon||0)} апов</span></div>`).join('');for(const r of top){if(!r.uid)continue;try{const snap=await getDoc(doc(db,'publicProfiles',r.uid));if(!snap.exists())continue;const d=snap.data(),row=[...host.querySelectorAll('[data-board-uid]')].find(el=>el.dataset.boardUid===r.uid);if(!row)continue;const avatar=row.querySelector('.player-avatar-mini'),name=row.querySelector('.player-name-wrap');if(avatar)avatar.innerHTML=avatarHTML(d.avatar||'default',d.avatarImage||'');if(name&&d.nameItem)name.insertAdjacentHTML('beforeend',`<span class="player-name-decoration" title="${friendEscape(d.nameItem.rarity+' '+d.nameItem.name)}">${iconFor(d.nameItem.name,d.nameItem.rarity)}</span>`)}catch(e){console.warn('Leaderboard public profile unavailable:',e)}}for(const row of host.querySelectorAll('[data-board-uid]')){row.addEventListener('click',()=>{if(row.dataset.boardUid)openFriendProfile(row.dataset.boardUid)})}};
 window.caseupApplyCloudState=function(remote){
  if(!remote||typeof remote.balance!=='number'||!Array.isArray(remote.inventory))return;
+ if(window.caseupLocalBalanceSyncing||Date.now()<(Number(window.caseupLocalBalanceWriteUntil)||0))return;
  // Ignore cloud snapshots while a treasure round is animating. Otherwise the
  // pending-round recovery path can award the payout before the chest opens.
  if(treasureBusy&&state.pendingTreasure)return;
@@ -1023,7 +1045,7 @@ $('open').addEventListener('click',()=>{
  const cooldown=caseCooldownMs(c.id);if(cooldown){if(!state.caseCooldowns||typeof state.caseCooldowns!=='object')state.caseCooldowns={};state.caseCooldowns[c.id]=Date.now()+cooldown;}
  const d=weightedDrop(c.drops),winner=makeReel(d,openingCaseIndex);lastDrop={dropId:'drop-'+Date.now()+'-'+Math.random().toString(36).slice(2),itemId:'item-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),rarity:d[0],name:d[1],value:d[2]};
  ensureStats();state.stats.casesOpened++;addWon(d[2]-caseCost);
- state.inventory.push(lastDrop);save();spinning=true;$('open').disabled=true;$('caseResult').classList.add('hidden');$('open').classList.remove('hidden');render();
+ state.inventory.push(lastDrop);saveBalanceTransaction();spinning=true;$('open').disabled=true;$('caseResult').classList.add('hidden');$('open').classList.remove('hidden');render();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
    const track=$('reelTrack'),wrap=$('reelWrap'),item=track.children[winner],distance=item.offsetLeft+item.offsetWidth/2-wrap.clientWidth/2;
    const caseDuration=fastCase?2200:8200;
@@ -1163,9 +1185,7 @@ $('digButton').addEventListener('click',async()=>{
  const phaseIndex=chooseTreasurePhase(treasurePhases),phase=treasurePhases[phaseIndex];
  const mult=phase.min+Math.random()*(phase.max-phase.min),payout=Math.floor(stake*mult);
  const treasureId=`${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
- state.balance-=stake;state.pendingTreasure={id:treasureId,payout,mult,stake,phase:phaseIndex+1};ensureStats();state.stats.gamesPlayed++;addWon(payout-stake);save();render();
- // Ensure the stake and recoverable payout reach the cloud before the result animation begins.
- if(window.caseupCloud?.saveStateImmediate){try{await window.caseupCloud.saveStateImmediate(state)}catch(error){console.warn('Treasure pending state cloud sync failed:',error);$('treasureHint').textContent='Сохранение на устройстве выполнено; облачная синхронизация ожидает подключения.'}}
+ state.balance-=stake;state.pendingTreasure={id:treasureId,payout,mult,stake,phase:phaseIndex+1};ensureStats();state.stats.gamesPlayed++;addWon(payout-stake);await saveBalanceTransaction();render();
  $('treasureOverlay').classList.remove('hidden');$('chest').classList.remove('open');$('chest').style.animation='none';void $('chest').offsetWidth;$('chest').style.animation='';
  $('phaseCircle').style.background='#8c969f';$('phaseCircle').style.borderColor='#d4d9df';$('phaseCircle').style.boxShadow='0 0 0 4px #ffffff12';
  $('treasureStatus').textContent='Сундук найден…';$('treasureMult').textContent=`Фаза 1 из ${treasurePhases.length}`;
@@ -1193,11 +1213,7 @@ $('digButton').addEventListener('click',async()=>{
    state.settledTreasureIds=state.settledTreasureIds.slice(-30);
  }
  state.pendingTreasure=null;
- save();render();
- if(window.caseupCloud?.saveStateImmediate){
-   try{await window.caseupCloud.saveStateImmediate(state)}
-   catch(error){console.warn('Treasure payout cloud sync failed:',error);$('treasureHint').textContent='Выигрыш сохранён на устройстве; облачная синхронизация повторится позже.'}
- }
+ await saveBalanceTransaction();render();
  $('treasurePayout').textContent=`${fmt(payout)} апов`;
  $('treasureMultiplier').textContent=`${phase.icon} ${phase.name} · Множитель: ${mult.toFixed(2)}х · Ставка: ${fmt(stake)} апов`;
  $('treasureResultModal').classList.remove('hidden');treasureBusy=false;$('digButton').disabled=false;
@@ -2219,57 +2235,50 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  const art=name=>typeof iconFor==='function'?iconFor(name,'Редкий'):`<span>${name}</span>`;
  const randomInt=n=>Math.floor(Math.random()*n);
  const payoutTier=count=>count>=12?2:count>=10?1:count>=8?0:-1;
- const runeWeights={lightning:24,power:16,rune:15,soul:13,evil:11,hammer:9,token:7,obsidian:5};
- // Total chance per rune type for 8+ matches. This total is split across count tiers.
- const eightPlusChances=[
-  {id:'lightning',chance:7},{id:'power',chance:5.4768},{id:'rune',chance:3.7964715},
-  {id:'soul',chance:2.71619},{id:'evil',chance:1.3816},{id:'hammer',chance:0.897},
-  {id:'token',chance:0.6218},{id:'obsidian',chance:0.39716}
+ const countChanceDefs=[
+  {count:8,chance:8.35179},{count:9,chance:6.75196},{count:10,chance:4.68168},
+  {count:11,chance:2.26175},{count:12,chance:1.5565786,plus:true}
  ];
- // Relative odds: 8, 9 (÷1.2), 10 (÷1.7), 11 (÷3.5), 12+ (÷5).
- const matchCountWeights=[1,1/1.2,1/1.7,1/3.5,1/5];
- const matchCountWeightTotal=matchCountWeights.reduce((a,b)=>a+b,0);
- function chooseEightPlusCount(){
-  let r=Math.random()*matchCountWeightTotal;
-  for(let i=0;i<matchCountWeights.length;i++){r-=matchCountWeights[i];if(r<0)return [8,9,10,11,12][i]}
-  return 8;
- }
+ const countChanceTotal=countChanceDefs.reduce((sum,x)=>sum+x.chance,0);
+ const runePickWeights=[['lightning',24],['power',16],['rune',15],['soul',13],['evil',11],['hammer',9],['token',7],['obsidian',5]];
  function makeSymbol(bonus){
   let roll=Math.random()*100;
   if(roll<crownChance)return {type:'crown'};roll-=crownChance;
   for(const seal of sealDefs){if(roll<seal.p)return {type:'seal',x:seal.x};roll-=seal.p;}
+  // Rune percentages are relative weights and are normalized into the remaining cell probability.
   let runeRoll=Math.random()*runeWeightTotal;
-  for(const d of runeDefs){runeRoll-=runeWeights[d.id];if(runeRoll<0)return {type:'rune',id:d.id};}
+  for(const d of runeDefs){runeRoll-=({lightning:24,power:16,rune:15,soul:13,evil:11,hammer:9,token:7,obsidian:5}[d.id]);if(runeRoll<0)return {type:'rune',id:d.id};}
   return {type:'rune',id:'lightning'};
  }
- function runeCounts(grid){const counts={};for(const s of grid)if(s.type==='rune')counts[s.id]=(counts[s.id]||0)+1;return counts}
- function makeGrid(bonus=false,applyEightPlus=true){
-  if(!applyEightPlus)return Array.from({length:30},()=>makeSymbol(bonus));
-  let roll=Math.random()*100,target=null,edge=0;
-  for(const entry of eightPlusChances){edge+=entry.chance;if(roll<edge){target=entry.id;break}}
-  if(!target){
-   // Remaining 77.7129785%: generate a board with no 8+ rune group.
-   for(let attempt=0;attempt<300;attempt++){
-    const grid=Array.from({length:30},()=>makeSymbol(bonus));
-    if(Object.values(runeCounts(grid)).every(n=>n<8))return grid;
+ function pickRuneId(){let r=Math.random()*100;for(const [id,w] of runePickWeights){r-=w;if(r<0)return id}return 'lightning'}
+ function countRunes(grid){const counts={};for(const s of grid)if(s?.type==='rune')counts[s.id]=(counts[s.id]||0)+1;return counts}
+ function makeGrid(bonus=false,applyCountChances=true){
+  if(!applyCountChances)return Array.from({length:30},()=>makeSymbol(bonus));
+  let roll=Math.random()*100,chosen=null;
+  for(const entry of countChanceDefs){if(roll<entry.chance){chosen=entry;break}roll-=entry.chance;}
+  const targetId=chosen?pickRuneId():null;
+  const targetCount=chosen?(chosen.plus?12+randomInt(5):chosen.count):0;
+  const makeLimitedGrid=()=>{
+   const grid=Array.from({length:30},()=>makeSymbol(bonus));
+   if(chosen){const positions=Array.from({length:30},(_,i)=>i);for(let i=29;i>0;i--){const j=randomInt(i+1);[positions[i],positions[j]]=[positions[j],positions[i]]}for(let i=0;i<targetCount;i++)grid[positions[i]]={type:'rune',id:targetId};}
+   const counts={};
+   for(let i=0;i<grid.length;i++){
+    const sym=grid[i];if(sym.type!=='rune')continue;
+    counts[sym.id]=(counts[sym.id]||0)+1;
+    const limit=sym.id===targetId&&chosen?targetCount:7;
+    if(counts[sym.id]>limit)grid[i]={type:'seal',x:2};
    }
-   const grid=Array.from({length:30},()=>makeSymbol(bonus)),counts=runeCounts(grid);
-   for(const [id,count] of Object.entries(counts))if(count>=8){let left=count-7;for(let i=grid.length-1;i>=0&&left>0;i--)if(grid[i].type==='rune'&&grid[i].id===id){grid[i]={type:'token'};left--;}}
    return grid;
+  };
+  for(let attempt=0;attempt<500;attempt++){
+   const grid=makeLimitedGrid(),counts=countRunes(grid);
+   const targetOk=chosen?(counts[targetId]===targetCount):true;
+   const noOtherEight=Object.entries(counts).every(([id,n])=>n<8||(chosen&&id===targetId&&n===targetCount));
+   if(targetOk&&noOtherEight)return grid;
   }
-  const grid=Array.from({length:30},()=>makeSymbol(bonus));
-  const targetCount=chooseEightPlusCount();
-  // Clear randomly generated target symbols first, so the selected count is exact.
-  for(let i=0;i<grid.length;i++)if(grid[i].type==='rune'&&grid[i].id===target)grid[i]={type:'token'};
-  // Avoid unintended 8+ groups for every other rune type.
-  const counts=runeCounts(grid);
-  for(const [id,count] of Object.entries(counts))if(count>=8){let left=count-7;for(let i=grid.length-1;i>=0&&left>0;i--)if(grid[i].type==='rune'&&grid[i].id===id){grid[i]={type:'token'};left--;}}
-  const positions=Array.from({length:30},(_,i)=>i);
-  for(let i=positions.length-1;i>0;i--){const j=randomInt(i+1);[positions[i],positions[j]]=[positions[j],positions[i]];}
-  for(let i=0;i<targetCount;i++)grid[positions[i]]={type:'rune',id:target};
-  return grid;
+  return makeLimitedGrid();
  }
- function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune'){counts[s.id]=(counts[s.id]||0)+1}else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal>0?sealTotal:1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
+ function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune'){counts[s.id]=(counts[s.id]||0)+1;if(s.id==='token')tokens++}else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
  function symbolHTML(s){if(s.type==='rune'){const d=runeDefs.find(x=>x.id===s.id);return `<div class="rf-cell" data-rune="${s.id}">${art(d.art)}</div>`}if(s.type==='seal')return `<div class="rf-cell rf-seal"><span class="rf-seal-mark">×${s.x}</span></div>`;if(s.type==='crown')return `<div class="rf-cell rf-crown"><img class="rf-crown-art" src="${crownArt}" alt="Бонусный жетон"></div>`;return `<div class="rf-cell rf-token">${art('Обсидиановый жетон')}</div>`}
  function renderGrid(grid,winningIds=[]){$('rfReels').innerHTML=grid.map(s=>symbolHTML(s)).join('');if(winningIds.length){document.querySelectorAll('#rfReels [data-rune]').forEach(el=>{if(winningIds.includes(el.dataset.rune))el.classList.add('win-highlight')})}}
  async function animateInitialGrid(grid){
@@ -2280,12 +2289,14 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
  }
  async function animateGrid(grid,bonus=false){
-  let totalX=0,rawX=0,sealTotal=0,allWins=[],cascadeCount=0;
-  // Re-evaluate after every refill; continue clearing matches until the board has no 8+ rune groups.
+  let totalX=0,rawX=0,allWins=[],cascadeCount=0,bonusSealTotal=0;
+  const seenBonusSeals=new Set(),seenBonusTokens=new Set();
+  // Re-evaluate after every refill; every newly dropped bonus seal is collected once.
   while(cascadeCount<100){
    const ev=evaluate(grid);
+   if(bonus){for(const symbol of grid){if(symbol?.type==='seal'&&!seenBonusSeals.has(symbol)){seenBonusSeals.add(symbol);bonusSealTotal+=Number(symbol.x)||0}if((symbol?.type==='crown'||(symbol?.type==='rune'&&symbol.id==='token'))&&!seenBonusTokens.has(symbol))seenBonusTokens.add(symbol)}}
    if(!ev.wins.length)break;
-   totalX+=ev.totalX;rawX+=ev.rawX;sealTotal+=ev.sealTotal;
+   if(bonus){rawX+=ev.rawX;totalX=rawX*(bonusSealTotal||1)}else{totalX+=ev.totalX;rawX+=ev.rawX}
    ev.wins.forEach(w=>{const old=allWins.find(x=>x.id===w.id);if(old){old.count+=w.count;old.x+=w.x}else allWins.push({...w})});
    renderGrid(grid,ev.wins.map(w=>w.id));
    let cells=[...$('rfReels').children],winIndexes=[];
@@ -2301,7 +2312,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    cells.forEach(el=>{el.classList.remove('rf-drop-spin','rf-cascade-in');el.style.animationDelay=''});
    cascadeCount++;
   }
-  return {totalX,rawX,sealTotal,wins:allWins,cascades:cascadeCount};
+  if(bonus)totalX=rawX*(bonusSealTotal||1);
+  return {totalX,rawX,sealTotal:bonus?bonusSealTotal:evaluate(grid).sealTotal,tokens:bonus?seenBonusTokens.size:evaluate(grid).tokens,wins:allWins,cascades:cascadeCount};
  }
 
  function paytable(){ $('rfPaytable').innerHTML=runeDefs.map(d=>`<div class="rf-payrow">${art(d.art)}<div><b>${d.name}</b><span>8–9: ×${d.p[0]} · 10–11: ×${d.p[1]} · 12+: ×${d.p[2]}</span></div></div>`).join('') }
@@ -2327,7 +2339,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   $('rfModalText').textContent=`Итоговый выигрыш · общий множитель ×${Number(multiplier||0).toFixed(4)}`;
   $('rfBonusModal').classList.remove('hidden');
  }
- function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);round.status='done';round.remaining=0;round.lastPayout=payout;state.balance+=payout;if(payout>0)addWon(payout);if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;persist();save();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
+ function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);round.status='done';round.remaining=0;round.lastPayout=payout;state.balance+=payout;if(payout>0)addWon(payout);if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;persist();saveBalanceTransaction();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
  async function spin(){
   if(spinning)return;
   if(round?.status==='bonus')return;
@@ -2336,15 +2348,15 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(stake>state.balance){window.caseupShowBalanceShortage?.();result('НЕ ХВАТАЕТ АПОВ');return}
   spinning=true;$('rfSpin').disabled=true;
   try{
-   state.balance-=stake;cfg.stake=String(stake);
+   state.balance-=stake;cfg.stake=String(stake);await saveBalanceTransaction();
    const grid=makeGrid(false),ev=evaluate(grid);
    await animateInitialGrid(grid);
    const cascade=await animateGrid(grid,false);
    ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.sealTotal=cascade.sealTotal;ev.wins=cascade.wins;
    round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now()};
    if(ev.crowns>=4){
-    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusWinX=cascade.sealTotal;
-    persist();save();update();result(`БОНУС! ${ev.crowns} КОРОНЫ · 15 ФРИСПИНОВ`,'bonus');
+    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusWinX=ev.totalX;
+    persist();await saveBalanceTransaction();update();result(`БОНУС! ${ev.crowns} КОРОНЫ · 15 ФРИСПИНОВ`,'bonus');
     $('rfHint').textContent=`Первый спин: ${ev.wins.length?`выигрыш ×${ev.totalX.toFixed(4)}`:'без совпадений'}. Все выигрыши бонуса суммируются.`;
     await autoBonusLoop()
     return;
@@ -2352,11 +2364,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    const payout=Math.floor(stake*ev.totalX);round.lastPayout=payout;state.balance+=payout;
    if(payout>0)addWon(payout);
    if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;
-   persist();save();update();
+   persist();await saveBalanceTransaction();update();
    result(payout>0?`ВЫИГРЫШ ${fmtN(payout)} АПОВ`:'ПОПРОБУЙ ЕЩЁ РАЗ',payout>0?'good':'');
    $('rfHint').textContent=ev.wins.length
-    ? `Совпадения: ${ev.wins.map(w=>`${runeDefs.find(d=>d.id===w.id).name} (${w.count})`).join(', ')}. Руны ×${ev.rawX.toFixed(4)} ${ev.sealTotal?`· печати ×${ev.sealTotal}`:''}. Итог ×${ev.totalX.toFixed(4)}.`
-    : 'Нужно минимум 8 одинаковых рун. Печати без совпадений не оплачиваются.';
+    ? `Совпадения: ${ev.wins.map(w=>`${runeDefs.find(d=>d.id===w.id).name} (${w.count})`).join(', ')}. Базовые выплаты ×${ev.rawX.toFixed(4)} ${ev.sealTotal?`· Х-Печати ×${ev.sealTotal}`:''}. Итог ×${ev.totalX.toFixed(4)}.`
+    : 'Нужно минимум 8 одинаковых рун. Обсидиановые жетоны тоже оплачиваются при совпадении 8+.';
   }finally{spinning=false;update()}
  }
  async function buyBonus(){
@@ -2379,7 +2391,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   try{
    state.balance-=price;cfg.stake=String(stake);
    round={status:'bonus',stake,grid:makeGrid(true),lastWins:[],remaining:15,totalSpins:15,extraSpins:0,bonusWinX:0,bonusPurchased:true,bonusCost:price,createdAt:Date.now()};
-   persist();save();update();result('БОНУС КУПЛЕН · 15 ФРИСПИНОВ','bonus');
+   persist();await saveBalanceTransaction();update();result('БОНУС КУПЛЕН · 15 ФРИСПИНОВ','bonus');
    $('rfHint').textContent=`Бонус куплен за ${fmtN(price)} апов. Все выигрыши будут начислены одной суммой после последнего вращения.`;
    await autoBonusLoop();
   }finally{spinning=false;update()}
@@ -2391,15 +2403,15 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   await animateInitialGrid(grid);
   const cascade=await animateGrid(grid,true);
   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.sealTotal=cascade.sealTotal;ev.wins=cascade.wins;
-  // Bonus respins are counted from the actual symbols left on the board: obsidian tokens + crowns.
-  const finalBonusSymbols=evaluate(grid);ev.tokens=finalBonusSymbols.tokens;ev.crowns=finalBonusSymbols.crowns;
-  round.grid=grid;round.lastWins=[];round.bonusWinX+=cascade.sealTotal;round.remaining--;
+  // Bonus respins count every unique obsidian token and crown seen during this spin, including cascade refills.
+  const finalBonusSymbols=evaluate(grid);ev.tokens=cascade.tokens;ev.crowns=finalBonusSymbols.crowns;
+  round.grid=grid;round.lastWins=[];round.bonusWinX+=ev.totalX;round.remaining--;
   const extra=ev.tokens>=3?(ev.tokens===3?5:ev.tokens===4?8:10):0;
   if(extra){round.remaining+=extra;round.totalSpins+=extra;round.extraSpins+=extra}
   persist();update();
   const tokenText=extra?` · ${ev.tokens} БОНУСКИ: +${extra} СПИНОВ`:'';
-  result(`ФРИСПИН · Х-ПЕЧАТИ +×${ev.sealTotal.toFixed(4)}${tokenText}`,'bonus');
-  $('rfHint').textContent=`Накопленный бонусный множитель (только Х-Печати): ×${round.bonusWinX.toFixed(4)}. Х-Печати этого фриспина: ×${ev.sealTotal||0}. Х от символов в бонус не добавляется. Осталось спинов: ${round.remaining}.`;
+  result(`ФРИСПИН · +×${ev.totalX.toFixed(4)}${tokenText}`,'bonus');
+  $('rfHint').textContent=`Накопленный выигрыш бонуса: ×${round.bonusWinX.toFixed(4)}. Х-Печати этого фриспина: ×${ev.sealTotal||0}. Жетоны и короны за фриспин: ${ev.tokens||0}. Осталось спинов: ${round.remaining}.`;
   if(round.remaining<=0)settleBonus();
  }
  async function autoBonusLoop(){while(round?.status==='bonus'&&round.remaining>0){await new Promise(resolve=>setTimeout(resolve,220));if(round?.status!=='bonus'||round.remaining<=0)break;await bonusSpinInternal()}if(round?.status==='bonus'&&round.remaining<=0)settleBonus()}
@@ -2594,9 +2606,9 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  const active=round?.status==='active';$('minesPlay').classList.toggle('hidden',!!active);$('minesCashout').classList.toggle('hidden',!active);$('minesCashout').disabled=!active||round.opened<1;$('minesPlay').disabled=false;$('minesPlay').textContent=round&&!active?'Новый раунд':'Играть';
  if(round?.status==='lost')setHint('БОМБА! Раунд проигран. Ставка сгорела.',false);else if(round?.status==='won')setHint(`Все безопасные ячейки открыты. Выплата: ${money(round.lastPayout)} апов.`,true);else if(round?.status==='cashed')setHint(`Вы забрали ${money(round.lastPayout)} апов. Можно начать новый раунд.`,true);else if(round)setHint(`Ставка ${money(round.stake)} апов зафиксирована. Раунд сохранён — можно вернуться позже.`,true);else setHint('Алмаз — 95,3% · Изумруд — 4% · Аметист — 0,7%. Комиссия с каждого X — 5%.');
  }
- function start(){if(round?.status==='active')return;round=null;const stake=Math.floor(Number($('minesStake').value));const custom=$('minesCustom').value.trim();const mines=custom?Math.floor(Number(custom)):Number(config.mines||3);if(!Number.isFinite(stake)||stake<1){setHint('Введи количество апов для ставки.');return}if(!Number.isInteger(mines)||mines<1||mines>24){setHint('Количество мин должно быть от 1 до 24.');return}if(stake>state.balance){window.caseupShowBalanceShortage?.();setHint('');return}state.balance-=stake;config={stake:String(stake),mines};round=makeRound(stake,mines);persist();save();render();}
- function openCell(i){if(!round||round.status!=='active')return;const c=round.cells[i];if(!c||c.opened)return;c.opened=true;if(c.mine){round.status='lost';round.cells.forEach(x=>{x.opened=true});round.lastPayout=0;persist();render();save();return}round.opened++;if(c.kind==='emerald')round.boost*=1.15;else if(c.kind==='amethyst')round.boost*=2;round.boostHistory=Array.isArray(round.boostHistory)?round.boostHistory:[];round.boostHistory.push(round.boost); if(round.opened>=25-round.mineCount){const payout=Math.floor(round.stake*multiplier(round.opened));round.status='won';round.lastPayout=payout;state.balance+=payout;addWon(payout);persist();render();save();return}persist();render();save();}
- function cashout(){if(!round||round.status!=='active'||round.opened<1)return;const payout=Math.floor(round.stake*multiplier(round.opened));round.status='cashed';round.lastPayout=payout;state.balance+=payout;addWon(payout);persist();render();save();}
+ function start(){if(round?.status==='active')return;round=null;const stake=Math.floor(Number($('minesStake').value));const custom=$('minesCustom').value.trim();const mines=custom?Math.floor(Number(custom)):Number(config.mines||3);if(!Number.isFinite(stake)||stake<1){setHint('Введи количество апов для ставки.');return}if(!Number.isInteger(mines)||mines<1||mines>24){setHint('Количество мин должно быть от 1 до 24.');return}if(stake>state.balance){window.caseupShowBalanceShortage?.();setHint('');return}state.balance-=stake;config={stake:String(stake),mines};round=makeRound(stake,mines);persist();saveBalanceTransaction();render();}
+ function openCell(i){if(!round||round.status!=='active')return;const c=round.cells[i];if(!c||c.opened)return;c.opened=true;if(c.mine){round.status='lost';round.cells.forEach(x=>{x.opened=true});round.lastPayout=0;persist();render();save();return}round.opened++;if(c.kind==='emerald')round.boost*=1.15;else if(c.kind==='amethyst')round.boost*=2;round.boostHistory=Array.isArray(round.boostHistory)?round.boostHistory:[];round.boostHistory.push(round.boost); if(round.opened>=25-round.mineCount){const payout=Math.floor(round.stake*multiplier(round.opened));round.status='won';round.lastPayout=payout;state.balance+=payout;addWon(payout);persist();render();saveBalanceTransaction();return}persist();render();save();}
+ function cashout(){if(!round||round.status!=='active'||round.opened<1)return;const payout=Math.floor(round.stake*multiplier(round.opened));round.status='cashed';round.lastPayout=payout;state.balance+=payout;addWon(payout);persist();render();saveBalanceTransaction();}
  $('openMinesGame').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.add('hidden');$('minesGame').classList.remove('hidden');render();window.scrollTo({top:0,behavior:'smooth'})});
  $('backFromMines').addEventListener('click',()=>{$('minesGame').classList.add('hidden');$('gamesHome').classList.remove('hidden')});
  $('minesGrid').addEventListener('click',e=>{const b=e.target.closest('[data-mines-cell]');if(b)openCell(Number(b.dataset.minesCell))});
