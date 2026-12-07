@@ -2239,7 +2239,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   await new Promise(resolve=>setTimeout(resolve,1250));
   cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
  }
- async function animateGrid(grid,bonus=false){
+ async function animateGrid(grid,bonus=false,trackBonusSeals=bonus){
   let totalX=0,rawX=0,allWins=[],cascadeCount=0;
   const bonusSealCells=new Set();
   // Bonus seals are collected only on a spin that actually clears at least one 8+ rune match.
@@ -2248,7 +2248,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    const ev=evaluate(grid);
    if(!ev.wins.length)break;
    totalX+=ev.totalX;rawX+=ev.rawX;
-   if(bonus)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
+   if(trackBonusSeals)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
    ev.wins.forEach(w=>{const old=allWins.find(x=>x.id===w.id);if(old){old.count+=w.count;old.x+=w.x}else allWins.push({...w})});
    renderGrid(grid,ev.wins.map(w=>w.id));
    let cells=[...$('rfReels').children],winIndexes=[];
@@ -2259,7 +2259,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    await new Promise(resolve=>setTimeout(resolve,360));
    winIndexes.forEach(i=>{grid[i]=makeSymbol(bonus)});
    // Include seals created by this refill even if the refilled grid has no further cascade.
-   if(bonus)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
+   if(trackBonusSeals)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
    renderGrid(grid,[]);cells=[...$('rfReels').children];
    winIndexes.forEach((i,n)=>{const el=cells[i];el.classList.add('rf-drop-spin','rf-cascade-in');el.style.animationDelay=`${n*42}ms`});
    await new Promise(resolve=>setTimeout(resolve,850));
@@ -2305,11 +2305,16 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    state.balance-=stake;cfg.stake=String(stake);
    const grid=makeGrid(false),ev=evaluate(grid);
    await animateInitialGrid(grid);
-   const cascade=await animateGrid(grid,false);
+   const cascade=await animateGrid(grid,false,true);
    ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
    round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now()};
    if(ev.crowns>=4){
-    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusWinX=ev.totalX;round.bonusSealX=0;
+    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;
+    // The spin that triggers the bonus is a qualifying round too: collect seals only if it cleared 8+ runes.
+    round.bonusSealX=cascade.cascades>0?(Number(cascade.bonusSealX)||0):0;
+    round.bonusWinX=cascade.rawX>0
+     ?cascade.rawX*(round.bonusSealX>0?round.bonusSealX:1)
+     :0;
     persist();save();update();result(`БОНУС! ${ev.crowns} КОРОНЫ · 15 ФРИСПИНОВ`,'bonus');
     $('rfHint').textContent=`Первый спин: ${ev.wins.length?`выигрыш ×${ev.totalX.toFixed(4)}`:'без совпадений'}. Все выигрыши бонуса суммируются.`;
     await autoBonusLoop()
