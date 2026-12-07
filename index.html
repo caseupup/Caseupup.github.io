@@ -2278,7 +2278,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   }
   return makeLimitedGrid();
  }
- function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune'){counts[s.id]=(counts[s.id]||0)+1;if(s.id==='token')tokens++}else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
+ function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune'){counts[s.id]=(counts[s.id]||0)+1;if(s.id==='token')tokens++}else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown')crowns++});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
  function symbolHTML(s){if(s.type==='rune'){const d=runeDefs.find(x=>x.id===s.id);return `<div class="rf-cell" data-rune="${s.id}">${art(d.art)}</div>`}if(s.type==='seal')return `<div class="rf-cell rf-seal"><span class="rf-seal-mark">×${s.x}</span></div>`;if(s.type==='crown')return `<div class="rf-cell rf-crown"><img class="rf-crown-art" src="${crownArt}" alt="Бонусный жетон"></div>`;return `<div class="rf-cell rf-token">${art('Обсидиановый жетон')}</div>`}
  function renderGrid(grid,winningIds=[]){$('rfReels').innerHTML=grid.map(s=>symbolHTML(s)).join('');if(winningIds.length){document.querySelectorAll('#rfReels [data-rune]').forEach(el=>{if(winningIds.includes(el.dataset.rune))el.classList.add('win-highlight')})}}
  async function animateInitialGrid(grid){
@@ -2289,14 +2289,15 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
  }
  async function animateGrid(grid,bonus=false){
-  let totalX=0,rawX=0,allWins=[],cascadeCount=0,bonusSealTotal=0;
-  const seenBonusSeals=new Set(),seenBonusTokens=new Set();
-  // Re-evaluate after every refill; every newly dropped bonus seal is collected once.
+  let totalX=0,rawX=0,allWins=[],cascadeCount=0,allSealTotal=0;
+  const seenSeals=new Set(),seenBonusSymbols=new Set();
+  // In bonus mode only seals build the bonus multiplier. Collect every seal and
+  // every real crown bonus symbol seen on the initial field and after each refill.
   while(cascadeCount<100){
    const ev=evaluate(grid);
-   if(bonus){for(const symbol of grid){if(symbol?.type==='seal'&&!seenBonusSeals.has(symbol)){seenBonusSeals.add(symbol);bonusSealTotal+=Number(symbol.x)||0}if((symbol?.type==='crown'||(symbol?.type==='rune'&&symbol.id==='token'))&&!seenBonusTokens.has(symbol))seenBonusTokens.add(symbol)}}
+   for(const symbol of grid){if(symbol?.type==='seal'&&!seenSeals.has(symbol)){seenSeals.add(symbol);allSealTotal+=Number(symbol.x)||0}if(bonus&&symbol?.type==='crown'&&!seenBonusSymbols.has(symbol))seenBonusSymbols.add(symbol)}
    if(!ev.wins.length)break;
-   if(bonus){rawX+=ev.rawX;totalX=rawX*(bonusSealTotal||1)}else{totalX+=ev.totalX;rawX+=ev.rawX}
+   if(bonus){totalX=allSealTotal}else{totalX+=ev.totalX;rawX+=ev.rawX}
    ev.wins.forEach(w=>{const old=allWins.find(x=>x.id===w.id);if(old){old.count+=w.count;old.x+=w.x}else allWins.push({...w})});
    renderGrid(grid,ev.wins.map(w=>w.id));
    let cells=[...$('rfReels').children],winIndexes=[];
@@ -2312,8 +2313,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    cells.forEach(el=>{el.classList.remove('rf-drop-spin','rf-cascade-in');el.style.animationDelay=''});
    cascadeCount++;
   }
-  if(bonus)totalX=rawX*(bonusSealTotal||1);
-  return {totalX,rawX,sealTotal:bonus?bonusSealTotal:evaluate(grid).sealTotal,tokens:bonus?seenBonusTokens.size:evaluate(grid).tokens,wins:allWins,cascades:cascadeCount};
+  if(bonus)totalX=allSealTotal;
+  return {totalX,rawX,sealTotal:allSealTotal,bonusSymbols:bonus?seenBonusSymbols.size:0,tokens:evaluate(grid).tokens,wins:allWins,cascades:cascadeCount};
  }
 
  function paytable(){ $('rfPaytable').innerHTML=runeDefs.map(d=>`<div class="rf-payrow">${art(d.art)}<div><b>${d.name}</b><span>8–9: ×${d.p[0]} · 10–11: ×${d.p[1]} · 12+: ×${d.p[2]}</span></div></div>`).join('') }
@@ -2331,12 +2332,12 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   $('rfBuyBonus').disabled=spinning||round?.status==='bonus';
   $('rfBuyBonus').textContent=`КУПИТЬ БОНУС · ${fmtN((Number(cfg.stake)||1)*100)} АПОВ`;
   $('rfBonusProgress').classList.toggle('hidden',round?.status!=='bonus');
-  if(round?.status==='bonus')$('rfBonusProgress').textContent=`БОНУС: ${Math.max(0,(round.totalSpins||15)-round.remaining)}/${round.totalSpins||15} · осталось ${round.remaining} · общий выигрыш ${fmtN(Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)))} апов (×${Number(round.bonusWinX||0).toFixed(4)}) · дополнительных спинов: ${round.extraSpins||0}`;
+  if(round?.status==='bonus')$('rfBonusProgress').textContent=`БОНУС: ${Math.max(0,(round.totalSpins||15)-round.remaining)}/${round.totalSpins||15} · осталось ${round.remaining} · выигрыш по Х-Печатям ${fmtN(Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)))} апов (×${Number(round.bonusWinX||0).toFixed(4)}) · дополнительных спинов: ${round.extraSpins||0}`;
   if(round?.grid)renderGrid(round.grid,round.lastWins||[]);else renderGrid(makeGrid(false,false));
  }
  function showBonusModal(title,payout,multiplier){
   $('rfModalTitle').textContent=title;$('rfModalValue').textContent=fmtN(payout)+' АПОВ';$('rfModalClose').textContent='ПРОДОЛЖИТЬ';$('rfModalClose').classList.remove('hidden');$('rfModalBuy').classList.add('hidden');
-  $('rfModalText').textContent=`Итоговый выигрыш · общий множитель ×${Number(multiplier||0).toFixed(4)}`;
+  $('rfModalText').textContent=`Итоговый выигрыш · множитель только от Х-Печатей ×${Number(multiplier||0).toFixed(4)}`;
   $('rfBonusModal').classList.remove('hidden');
  }
  function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);round.status='done';round.remaining=0;round.lastPayout=payout;state.balance+=payout;if(payout>0)addWon(payout);if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;persist();saveBalanceTransaction();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
@@ -2355,9 +2356,9 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.sealTotal=cascade.sealTotal;ev.wins=cascade.wins;
    round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now()};
    if(ev.crowns>=4){
-    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusWinX=ev.totalX;
+    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusWinX=cascade.sealTotal;
     persist();await saveBalanceTransaction();update();result(`БОНУС! ${ev.crowns} КОРОНЫ · 15 ФРИСПИНОВ`,'bonus');
-    $('rfHint').textContent=`Первый спин: ${ev.wins.length?`выигрыш ×${ev.totalX.toFixed(4)}`:'без совпадений'}. Все выигрыши бонуса суммируются.`;
+    $('rfHint').textContent=`Бонус активирован. С первого поля и его каскадов в бонусный множитель перенесены только Х-Печати: ×${cascade.sealTotal.toFixed(4)}. Выплатные множители рун в бонус не входят.`;
     await autoBonusLoop()
     return;
    }
@@ -2403,15 +2404,16 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   await animateInitialGrid(grid);
   const cascade=await animateGrid(grid,true);
   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.sealTotal=cascade.sealTotal;ev.wins=cascade.wins;
-  // Bonus respins count every unique obsidian token and crown seen during this spin, including cascade refills.
-  const finalBonusSymbols=evaluate(grid);ev.tokens=cascade.tokens;ev.crowns=finalBonusSymbols.crowns;
-  round.grid=grid;round.lastWins=[];round.bonusWinX+=ev.totalX;round.remaining--;
-  const extra=ev.tokens>=3?(ev.tokens===3?5:ev.tokens===4?8:10):0;
+  // Extra spins are awarded only for actual crown bonus symbols. Obsidian
+  // tokens and rune payout multipliers never count as bonus symbols/multipliers.
+  ev.bonusSymbols=cascade.bonusSymbols;
+  round.grid=grid;round.lastWins=[];round.bonusWinX+=cascade.sealTotal;round.remaining--;
+  const extra=ev.bonusSymbols>=3?(ev.bonusSymbols===3?5:ev.bonusSymbols===4?8:10):0;
   if(extra){round.remaining+=extra;round.totalSpins+=extra;round.extraSpins+=extra}
   persist();update();
-  const tokenText=extra?` · ${ev.tokens} БОНУСКИ: +${extra} СПИНОВ`:'';
-  result(`ФРИСПИН · +×${ev.totalX.toFixed(4)}${tokenText}`,'bonus');
-  $('rfHint').textContent=`Накопленный выигрыш бонуса: ×${round.bonusWinX.toFixed(4)}. Х-Печати этого фриспина: ×${ev.sealTotal||0}. Жетоны и короны за фриспин: ${ev.tokens||0}. Осталось спинов: ${round.remaining}.`;
+  const tokenText=extra?` · ${ev.bonusSymbols} БОНУС-СИМВОЛА: +${extra} СПИНОВ`:'';
+  result(`ФРИСПИН · ПЕЧАТИ +×${cascade.sealTotal.toFixed(4)}${tokenText}`,'bonus');
+  $('rfHint').textContent=`Бонусный множитель формируют только Х-Печати. За этот фриспин собрано печатей: ×${cascade.sealTotal.toFixed(4)}. Всего за бонус: ×${round.bonusWinX.toFixed(4)}. Бонус-символов: ${ev.bonusSymbols}. Обсидиановые жетоны и Х выплат не учитываются в бонусном множителе. Осталось спинов: ${round.remaining}.`;
   if(round.remaining<=0)settleBonus();
  }
  async function autoBonusLoop(){while(round?.status==='bonus'&&round.remaining>0){await new Promise(resolve=>setTimeout(resolve,220));if(round?.status!=='bonus'||round.remaining<=0)break;await bonusSpinInternal()}if(round?.status==='bonus'&&round.remaining<=0)settleBonus()}
