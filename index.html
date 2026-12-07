@@ -2225,7 +2225,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   for(const seal of sealDefs){if(roll<seal.p)return {type:'seal',x:seal.x};roll-=seal.p;}
   // Rune percentages are relative weights and are normalized into the remaining cell probability.
   let runeRoll=Math.random()*runeWeightTotal;
-  for(const d of runeDefs){runeRoll-=({lightning:24,power:16,rune:15,soul:13,evil:11,hammer:9,token:7,obsidian:5}[d.id]);if(runeRoll<0)return {type:'rune',id:d.id};}
+  for(const d of runeDefs){runeRoll-=({lightning:19,power:17,rune:16,soul:14,evil:12,hammer:10,token:7,obsidian:5}[d.id]);if(runeRoll<0)return {type:'rune',id:d.id};}
   return {type:'rune',id:'lightning'};
  }
  function makeGrid(bonus=false){return Array.from({length:30},()=>makeSymbol(bonus))}
