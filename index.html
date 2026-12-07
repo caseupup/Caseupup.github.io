@@ -2247,6 +2247,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    const ev=evaluate(grid);
    if(!ev.wins.length)break;
    totalX+=ev.totalX;rawX+=ev.rawX;
+   // Every X-window present during an eligible 8+ symbol clear is counted,
+   // including X-windows that appear in the cells refilled after the clear.
    if(bonus)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
    ev.wins.forEach(w=>{const old=allWins.find(x=>x.id===w.id);if(old){old.count+=w.count;old.x+=w.x}else allWins.push({...w})});
    renderGrid(grid,ev.wins.map(w=>w.id));
@@ -2257,6 +2259,9 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    winIndexes.forEach(i=>cells[i]?.classList.add('rf-win-clear'));
    await new Promise(resolve=>setTimeout(resolve,360));
    winIndexes.forEach(i=>{grid[i]=makeSymbol(bonus)});
+   // Newly dropped X-windows must be added too; they belong to this same
+   // winning round even if the cascade ends immediately after this refill.
+   if(bonus)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
    renderGrid(grid,[]);cells=[...$('rfReels').children];
    winIndexes.forEach((i,n)=>{const el=cells[i];el.classList.add('rf-drop-spin','rf-cascade-in');el.style.animationDelay=`${n*42}ms`});
    await new Promise(resolve=>setTimeout(resolve,850));
