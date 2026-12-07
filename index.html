@@ -2240,15 +2240,17 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
  }
  async function animateGrid(grid,bonus=false,trackBonusSeals=bonus){
-  let totalX=0,rawX=0,allWins=[],cascadeCount=0;
+  let totalX=0,rawX=0,allWins=[],cascadeCount=0,hadQualifyingClear=false;
   const bonusSealCells=new Set();
-  // Bonus seals are collected only on a spin that actually clears at least one 8+ rune match.
-  // Track each seal object once, including seals appearing in cascade refills and the final refill.
+  // A spin qualifies only when at least one 8+ rune win is actually cleared.
+  // Collect each seal object once: from the winning field AND every refill, including the final refill.
+  const collectBonusSeals=()=>{if(trackBonusSeals)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)})};
   while(cascadeCount<100){
    const ev=evaluate(grid);
    if(!ev.wins.length)break;
+   hadQualifyingClear=true;
    totalX+=ev.totalX;rawX+=ev.rawX;
-   if(trackBonusSeals)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
+   collectBonusSeals();
    ev.wins.forEach(w=>{const old=allWins.find(x=>x.id===w.id);if(old){old.count+=w.count;old.x+=w.x}else allWins.push({...w})});
    renderGrid(grid,ev.wins.map(w=>w.id));
    let cells=[...$('rfReels').children],winIndexes=[];
@@ -2258,8 +2260,9 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    winIndexes.forEach(i=>cells[i]?.classList.add('rf-win-clear'));
    await new Promise(resolve=>setTimeout(resolve,360));
    winIndexes.forEach(i=>{grid[i]=makeSymbol(bonus)});
-   // Include seals created by this refill even if the refilled grid has no further cascade.
-   if(trackBonusSeals)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
+   // Include seals created by this refill even when this is the last cascade and the
+   // next evaluation finds no more 8+ match.
+   collectBonusSeals();
    renderGrid(grid,[]);cells=[...$('rfReels').children];
    winIndexes.forEach((i,n)=>{const el=cells[i];el.classList.add('rf-drop-spin','rf-cascade-in');el.style.animationDelay=`${n*42}ms`});
    await new Promise(resolve=>setTimeout(resolve,850));
@@ -2267,7 +2270,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    cascadeCount++;
   }
   const bonusSealX=[...bonusSealCells].reduce((sum,symbol)=>sum+(Number(symbol.x)||0),0);
-  return {totalX,rawX,wins:allWins,cascades:cascadeCount,bonusSealX};
+  return {totalX,rawX,wins:allWins,cascades:cascadeCount,hadQualifyingClear,bonusSealX};
  }
 
  function paytable(){ $('rfPaytable').innerHTML=runeDefs.map(d=>`<div class="rf-payrow">${art(d.art)}<div><b>${d.name}</b><span>8–9: ×${d.p[0]} · 10–11: ×${d.p[1]} · 12+: ×${d.p[2]}</span></div></div>`).join('') }
@@ -2311,7 +2314,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    if(ev.crowns>=4){
     round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;
     // The spin that triggers the bonus is a qualifying round too: collect seals only if it cleared 8+ runes.
-    round.bonusSealX=cascade.cascades>0?(Number(cascade.bonusSealX)||0):0;
+    round.bonusSealX=cascade.hadQualifyingClear?(Number(cascade.bonusSealX)||0):0;
     round.bonusWinX=cascade.rawX>0
      ?cascade.rawX*(round.bonusSealX>0?round.bonusSealX:1)
      :0;
@@ -2364,11 +2367,13 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
   // Only a bonus spin with at least one 8+ rune clear can add its seals to the running seal total.
   // Rune payout multipliers (rawX) are the base payout only; they are never added to bonusSealX.
-  const earnedSealX=cascade.cascades>0?(Number(cascade.bonusSealX)||0):0;
+  const earnedSealX=cascade.hadQualifyingClear?(Number(cascade.bonusSealX)||0):0;
   if(earnedSealX>0)round.bonusSealX=(Number(round.bonusSealX)||0)+earnedSealX;
   // The accumulated seal total applies to every winning bonus spin from this point onward.
   // Example: ×2 collected earlier, then another ×2 => current and later wins use ×4.
   const accumulatedSealX=Number(round.bonusSealX)||0;
+  // First add every qualifying seal from this entire spin, then apply the new running
+  // seal multiplier to this spin's rune payout. Symbol payout-X is never used here.
   const bonusSpinX=cascade.rawX>0
    ?cascade.rawX*(accumulatedSealX>0?accumulatedSealX:1)
    :0;
