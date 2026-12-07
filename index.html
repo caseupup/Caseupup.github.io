@@ -2240,12 +2240,14 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
  }
  async function animateGrid(grid,bonus=false){
-  let totalX=0,rawX=0,allWins=[],cascadeCount=0,segments=[];
-  // Re-evaluate after every refill; continue clearing matches until the board has no 8+ rune groups.
+  let totalX=0,rawX=0,allWins=[],cascadeCount=0;
+  const bonusSealCells=new Set();
+  // A seal is eligible for bonus X only if it is present during a cascade that clears an 8+ rune match.
   while(cascadeCount<100){
    const ev=evaluate(grid);
    if(!ev.wins.length)break;
-   totalX+=ev.totalX;rawX+=ev.rawX;segments.push({rawX:ev.rawX,sealTotal:ev.sealTotal});
+   totalX+=ev.totalX;rawX+=ev.rawX;
+   if(bonus)grid.forEach(symbol=>{if(symbol?.type==='seal')bonusSealCells.add(symbol)});
    ev.wins.forEach(w=>{const old=allWins.find(x=>x.id===w.id);if(old){old.count+=w.count;old.x+=w.x}else allWins.push({...w})});
    renderGrid(grid,ev.wins.map(w=>w.id));
    let cells=[...$('rfReels').children],winIndexes=[];
@@ -2261,7 +2263,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    cells.forEach(el=>{el.classList.remove('rf-drop-spin','rf-cascade-in');el.style.animationDelay=''});
    cascadeCount++;
   }
-  return {totalX,rawX,wins:allWins,cascades:cascadeCount,segments};
+  const bonusSealX=[...bonusSealCells].reduce((sum,symbol)=>sum+(Number(symbol.x)||0),0);
+  return {totalX,rawX,wins:allWins,cascades:cascadeCount,bonusSealX};
  }
 
  function paytable(){ $('rfPaytable').innerHTML=runeDefs.map(d=>`<div class="rf-payrow">${art(d.art)}<div><b>${d.name}</b><span>8–9: ×${d.p[0]} · 10–11: ×${d.p[1]} · 12+: ×${d.p[2]}</span></div></div>`).join('') }
@@ -2351,16 +2354,13 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   await animateInitialGrid(grid);
   const cascade=await animateGrid(grid,true);
   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
-  // Bonus X seals accumulate only on winning cascades; each such cascade uses the accumulated X.
-  let bonusSpinX=0;
-  for(const segment of cascade.segments){
-   if(segment.sealTotal>0){
-    round.bonusSealX=(Number(round.bonusSealX)||0)+segment.sealTotal;
-    bonusSpinX+=segment.rawX*round.bonusSealX;
-   }else{
-    bonusSpinX+=segment.rawX;
-   }
-  }
+  // Only seals present during an 8+ winning cascade are added. Ordinary seals on non-winning spins do nothing.
+  const earnedSealX=Number(cascade.bonusSealX)||0;
+  if(cascade.rawX>0&&earnedSealX>0)round.bonusSealX=(Number(round.bonusSealX)||0)+earnedSealX;
+  // The accumulated bonus X multiplies this spin only when this spin itself had an eligible seal.
+  const bonusSpinX=(cascade.rawX>0&&earnedSealX>0)
+   ?cascade.rawX*round.bonusSealX
+   :cascade.rawX;
   // Existing crown-based extra-spin mechanic remains separate from the X multiplier.
   const finalBonusSymbols=evaluate(grid);ev.tokens=finalBonusSymbols.tokens;ev.crowns=finalBonusSymbols.crowns;
   round.grid=grid;round.lastWins=[];round.bonusWinX+=bonusSpinX;round.remaining--;
