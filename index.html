@@ -2315,8 +2315,10 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
     round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;
     // The spin that triggers the bonus is a qualifying round too: collect seals only if it cleared 8+ runes.
     round.bonusSealX=cascade.hadQualifyingClear?(Number(cascade.bonusSealX)||0):0;
-    round.bonusWinX=cascade.rawX>0
-     ?cascade.rawX*(round.bonusSealX>0?round.bonusSealX:1)
+    // The triggering spin contributes to the bonus total only when an X-seal
+    // was collected on an actual 8+ rune clear. Never fall back to ×1.
+    round.bonusWinX=cascade.rawX>0&&round.bonusSealX>0
+     ?cascade.rawX*round.bonusSealX
      :0;
     persist();save();update();result(`БОНУС! ${ev.crowns} КОРОНЫ · 15 ФРИСПИНОВ`,'bonus');
     $('rfHint').textContent=`Первый спин: ${ev.wins.length?`выигрыш ×${ev.totalX.toFixed(4)}`:'без совпадений'}. Все выигрыши бонуса суммируются.`;
@@ -2369,13 +2371,12 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   // Rune payout multipliers (rawX) are the base payout only; they are never added to bonusSealX.
   const earnedSealX=cascade.hadQualifyingClear?(Number(cascade.bonusSealX)||0):0;
   if(earnedSealX>0)round.bonusSealX=(Number(round.bonusSealX)||0)+earnedSealX;
-  // The accumulated seal total applies to every winning bonus spin from this point onward.
-  // Example: ×2 collected earlier, then another ×2 => current and later wins use ×4.
+  // First add every qualifying seal from this entire spin. A spin contributes
+  // to the bonus win ONLY if this same 8+ clear produced at least one X-seal.
+  // When it does, use the full accumulated seal multiplier; never fall back to ×1.
   const accumulatedSealX=Number(round.bonusSealX)||0;
-  // First add every qualifying seal from this entire spin, then apply the new running
-  // seal multiplier to this spin's rune payout. Symbol payout-X is never used here.
-  const bonusSpinX=cascade.rawX>0
-   ?cascade.rawX*(accumulatedSealX>0?accumulatedSealX:1)
+  const bonusSpinX=cascade.rawX>0&&earnedSealX>0&&accumulatedSealX>0
+   ?cascade.rawX*accumulatedSealX
    :0;
   // Existing crown-based extra-spin mechanic remains separate from the X multiplier.
   const finalBonusSymbols=evaluate(grid);ev.tokens=finalBonusSymbols.tokens;ev.crowns=finalBonusSymbols.crowns;
