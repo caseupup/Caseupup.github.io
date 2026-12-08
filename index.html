@@ -2264,7 +2264,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
  }
  async function animateGrid(grid,bonus=false,trackBonusSeals=bonus){
-  let totalX=0,rawX=0,allWins=[],cascadeCount=0,hadQualifyingClear=false;
+  let totalX=0,rawX=0,allWins=[],cascadeCount=0,hadQualifyingClear=false,crownDropRolled=false;
   const bonusSealCells=new Set();
   // A spin qualifies only when at least one 8+ rune win is actually cleared.
   // Collect each seal object once: from the winning field AND every refill, including the final refill.
@@ -2283,7 +2283,14 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    await new Promise(resolve=>setTimeout(resolve,520));
    winIndexes.forEach(i=>cells[i]?.classList.add('rf-win-clear'));
    await new Promise(resolve=>setTimeout(resolve,360));
-   winIndexes.forEach(i=>{grid[i]=makeSymbol(bonus,false)});
+   // Once per round, after the first qualifying 8+ rune clear, there is a 0.65% chance
+   // for one royal crown bonus token to appear in the cascade refill.
+   let crownDropIndex=-1;
+   if(!crownDropRolled){
+    crownDropRolled=true;
+    if(Math.random()<0.0065)crownDropIndex=winIndexes[randomInt(winIndexes.length)];
+   }
+   winIndexes.forEach(i=>{grid[i]=i===crownDropIndex?{type:'crown'}:makeSymbol(bonus,false)});
    // Include seals created by this refill even when this is the last cascade and the
    // next evaluation finds no more 8+ match.
    collectBonusSeals();
@@ -2335,6 +2342,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    await animateInitialGrid(grid);
    const cascade=await animateGrid(grid,false,true);
    ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
+   // Include royal bonus tokens that may have dropped during an 8+ cascade.
+   ev.crowns=evaluate(grid).crowns;ev.tokens=ev.crowns;
    round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now()};
    if(ev.crowns>=4){
     round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;
