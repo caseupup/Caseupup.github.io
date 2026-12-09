@@ -2243,11 +2243,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  function rollNormalRuneCountForRound(){
   // Ordinary spins: updated mutually-exclusive outcome probabilities.
   const roll=Math.random()*100;
-  if(roll<7.58179)return 8;
-  if(roll<13.35375)return 9;
-  if(roll<17.28055)return 10;
-  if(roll<19.2423)return 11;
-  if(roll<20.3318786)return 12;
+  if(roll<6.88179)return 8;
+  if(roll<11.95375)return 9;
+  if(roll<15.28055)return 10;
+  if(roll<16.7423)return 11;
+  if(roll<17.5918786)return 12;
   return 0;
  }
  function rollBonusVariant(){return Math.random()*100<22;}
