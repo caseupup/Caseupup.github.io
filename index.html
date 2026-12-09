@@ -2263,7 +2263,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   creditRuneForgePayout(settlementId,recoveredPayout);
   // Save the balance and settlement marker before closing the round: a reload between
   // these writes will see the marker and cannot award the same bonus twice.
-  save();persist();
+  persist();save();
+  if(window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('RuneForge reload recovery cloud sync failed:',e));
  }
  const art=name=>typeof iconFor==='function'?iconFor(name,'Редкий'):`<span>${name}</span>`;
  const randomInt=n=>Math.floor(Math.random()*n);
@@ -2418,7 +2419,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   $('rfModalText').textContent=`Итоговый выигрыш · общий множитель ×${Number(multiplier||0).toFixed(4)}`;
   $('rfBonusModal').classList.remove('hidden');
  }
- function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);const settlementId=String(round.payoutId||('runeforge:'+String(round.createdAt||Date.now())));round.payoutId=settlementId;round.status='done';round.remaining=0;round.lastPayout=payout;creditRuneForgePayout(settlementId,payout);save();persist();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
+ function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);const settlementId=String(round.payoutId||('runeforge:'+String(round.createdAt||Date.now())));round.payoutId=settlementId;round.status='done';round.remaining=0;round.lastPayout=payout;creditRuneForgePayout(settlementId,payout);persist();save();update();if(window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('RuneForge bonus cloud settlement failed:',e));result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
  async function spin(){
   if(spinning)return;
   if(round?.status==='bonus')return;
@@ -2455,10 +2456,12 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
     await autoBonusLoop()
     return;
    }
-   const payout=Math.floor(stake*ev.totalX);round.lastPayout=payout;state.balance+=payout;
-   if(payout>0)addWon(payout);
-   if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;
+   const payout=Math.floor(stake*ev.totalX);round.lastPayout=payout;
+   // Settle every ordinary spin through the same idempotent ledger as bonus payouts.
+   // This lets cloud recovery restore a spin if the page closes before the debounced save.
+   creditRuneForgePayout(round.payoutId,payout);
    persist();save();update();
+   if(window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('RuneForge spin cloud settlement failed:',e));
    result(payout>0?`ВЫИГРЫШ ${fmtN(payout)} АПОВ`:'ПОПРОБУЙ ЕЩЁ РАЗ',payout>0?'good':'');
    $('rfHint').textContent=ev.wins.length
     ? `Совпадения: ${ev.wins.map(w=>`${runeDefs.find(d=>d.id===w.id).name} (${w.count})`).join(', ')}. Руны ×${ev.rawX.toFixed(4)} ${ev.sealTotal?`· печати ×${ev.sealTotal}`:''}. Итог ×${ev.totalX.toFixed(4)}.`
