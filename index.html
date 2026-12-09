@@ -2231,17 +2231,52 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  const art=name=>typeof iconFor==='function'?iconFor(name,'Редкий'):`<span>${name}</span>`;
  const randomInt=n=>Math.floor(Math.random()*n);
  const payoutTier=count=>count>=12?2:count>=10?1:count>=8?0:-1;
- function makeSymbol(bonus,allowCrown=true){
+ function rollNormalRuneCountForRound(){
+  const roll=Math.random()*100;
+  if(roll<5.35179)return 8;
+  if(roll<10.10375)return 9;
+  if(roll<12.38543)return 10;
+  if(roll<13.54718)return 11;
+  if(roll<14.2037586)return 12;
+  return 0;
+ }
+ function makeSymbol(bonus,allowCrown=true,excludeRuneId=null){
   let roll=Math.random()*(allowCrown?100:100-crownChance);
   if(allowCrown&&roll<crownChance)return {type:'crown'};
   if(allowCrown)roll-=crownChance;
   for(const seal of sealDefs){if(roll<seal.p)return {type:'seal',x:seal.x};roll-=seal.p;}
   // Rune percentages are relative weights and are normalized into the remaining cell probability.
-  let runeRoll=Math.random()*runeWeightTotal;
-  for(const d of runeDefs){runeRoll-=({lightning:24,power:16,rune:15,soul:13,evil:11,hammer:9,token:7,obsidian:5}[d.id]);if(runeRoll<0)return {type:'rune',id:d.id};}
-  return {type:'rune',id:'lightning'};
+  const weights={lightning:24,power:16,rune:15,soul:13,evil:11,hammer:9,token:7,obsidian:5};
+  const available=runeDefs.filter(d=>d.id!==excludeRuneId);
+  const total=available.reduce((sum,d)=>sum+weights[d.id],0);
+  let runeRoll=Math.random()*total;
+  for(const d of available){runeRoll-=weights[d.id];if(runeRoll<0)return {type:'rune',id:d.id};}
+  return {type:'rune',id:available[0]?.id||'lightning'};
  }
- function makeGrid(bonus=false,plannedCrowns=null){
+ function makeGrid(bonus=false,plannedCrowns=null,plannedRuneCount=null){
+  if(!bonus&&Number.isInteger(plannedRuneCount)){
+   const targetCount=Math.max(0,plannedRuneCount);
+   const chosenRune=targetCount>=8?runeDefs[randomInt(runeDefs.length)].id:null;
+   // Re-roll the background until it contains no accidental 8+ rune win;
+   // the selected target rune is then inserted exactly once in the requested count.
+   for(let attempt=0;attempt<500;attempt++){
+    const grid=Array.from({length:30},()=>makeSymbol(false,false,chosenRune));
+    const positions=Array.from({length:30},(_,i)=>i);
+    for(let i=0;i<Math.min(30,Number(plannedCrowns)||0);i++){
+     const j=i+Math.floor(Math.random()*(positions.length-i));
+     [positions[i],positions[j]]=[positions[j],positions[i]];
+     grid[positions[i]]={type:'crown'};
+    }
+    let cursor=Math.min(30,Number(plannedCrowns)||0);
+    for(let i=0;i<Math.min(30-cursor,targetCount);i++){
+     const j=cursor+i+Math.floor(Math.random()*(positions.length-cursor-i));
+     [positions[cursor+i],positions[j]]=[positions[j],positions[cursor+i]];
+     grid[positions[cursor+i]]={type:'rune',id:chosenRune};
+    }
+    const wins=evaluate(grid).wins;
+    if(targetCount===0?!wins.length:(wins.length===1&&wins[0].id===chosenRune&&wins[0].count===targetCount))return grid;
+   }
+  }
   const grid=Array.from({length:30},()=>makeSymbol(bonus,plannedCrowns===null));
   if(Number.isInteger(plannedCrowns)&&plannedCrowns>0){
    const positions=Array.from({length:30},(_,i)=>i);
@@ -2253,6 +2288,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   }
   return grid;
  }
+
  function evaluate(grid){const counts={};let sealTotal=0,crowns=0,tokens=0;grid.forEach(s=>{if(s.type==='rune'){counts[s.id]=(counts[s.id]||0)+1}else if(s.type==='seal')sealTotal+=s.x;else if(s.type==='crown'){crowns++;tokens++}});let rawX=0;const wins=[];for(const d of runeDefs){const count=counts[d.id]||0,t=payoutTier(count);if(t>=0){rawX+=d.p[t];wins.push({id:d.id,count,x:d.p[t]})}}const totalX=rawX>0?rawX*(sealTotal||1):0;return {counts,sealTotal,crowns,tokens,rawX,totalX,wins}}
  function symbolHTML(s){if(s.type==='rune'){const d=runeDefs.find(x=>x.id===s.id);return `<div class="rf-cell" data-rune="${s.id}">${art(d.art)}</div>`}if(s.type==='seal')return `<div class="rf-cell rf-seal"><span class="rf-seal-mark">×${s.x}</span></div>`;if(s.type==='crown')return `<div class="rf-cell rf-crown"><img class="rf-crown-art" src="${crownArt}" alt="Бонусный жетон"></div>`;return `<div class="rf-cell rf-token">${art('Обсидиановый жетон')}</div>`}
  function renderGrid(grid,winningIds=[]){$('rfReels').innerHTML=grid.map(s=>symbolHTML(s)).join('');if(winningIds.length){document.querySelectorAll('#rfReels [data-rune]').forEach(el=>{if(winningIds.includes(el.dataset.rune))el.classList.add('win-highlight')})}}
@@ -2264,7 +2300,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   cells.forEach(el=>{el.classList.remove('rf-drop-spin');el.style.animationDelay=''});
  }
  async function animateGrid(grid,bonus=false,trackBonusSeals=bonus){
-  let totalX=0,rawX=0,allWins=[],cascadeCount=0,hadQualifyingClear=false,crownDropRolled=false;
+  let totalX=0,rawX=0,allWins=[],cascadeCount=0,hadQualifyingClear=false;
   const bonusSealCells=new Set();
   // A spin qualifies only when at least one 8+ rune win is actually cleared.
   // Collect each seal object once: from the winning field AND every refill, including the final refill.
@@ -2283,13 +2319,10 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    await new Promise(resolve=>setTimeout(resolve,520));
    winIndexes.forEach(i=>cells[i]?.classList.add('rf-win-clear'));
    await new Promise(resolve=>setTimeout(resolve,360));
-   // Once per round, after the first qualifying 8+ rune clear, there is a 0.65% chance
-   // for one royal crown bonus token to appear in the cascade refill.
+   // Every individual 8+ clear has a 0.25% chance to drop one royal crown
+   // token into one of the cells being refilled. This is checked per clear/cascade.
    let crownDropIndex=-1;
-   if(!crownDropRolled){
-    crownDropRolled=true;
-    if(Math.random()<0.0065)crownDropIndex=winIndexes[randomInt(winIndexes.length)];
-   }
+   if(Math.random()<0.0025)crownDropIndex=winIndexes[randomInt(winIndexes.length)];
    winIndexes.forEach(i=>{grid[i]=i===crownDropIndex?{type:'crown'}:makeSymbol(bonus,false)});
    // Include seals created by this refill even when this is the last cascade and the
    // next evaluation finds no more 8+ match.
@@ -2338,7 +2371,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   try{
    state.balance-=stake;cfg.stake=String(stake);
    const roundCrownCount=rollCrownCountForRound();
-   const grid=makeGrid(false,roundCrownCount),ev=evaluate(grid);
+   const normalRuneCount=rollNormalRuneCountForRound();
+   const grid=makeGrid(false,roundCrownCount,normalRuneCount),ev=evaluate(grid);
    await animateInitialGrid(grid);
    const cascade=await animateGrid(grid,false,true);
    ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
