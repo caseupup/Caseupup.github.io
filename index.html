@@ -2241,9 +2241,19 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(roll<16.6161286)return 12;
   return 0;
  }
- function rollBonusRuneCountForRound(){
-  // Bonus spins only: mutually exclusive total probabilities for 8+ matches.
+ function rollBonusVariant(){return Math.random()*100<22;}
+ function rollBonusRuneCountForRound(gameVariant=false){
+  // Hidden bonus variant: 22% uses the enhanced table; 78% keeps the standard table.
+  // Outcomes are mutually exclusive and apply only to bonus spins.
   const roll=Math.random()*100;
+  if(gameVariant){
+   if(roll<8.75179)return 8;
+   if(roll<15.70375)return 9;
+   if(roll<20.58543)return 10;
+   if(roll<23.04718)return 11;
+   if(roll<24.8037586)return 12;
+   return 0;
+  }
   if(roll<7.71179)return 8;
   if(roll<13.68375)return 9;
   if(roll<17.80055)return 10;
@@ -2391,7 +2401,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    ev.crowns=evaluate(grid).crowns;ev.tokens=ev.crowns;
    round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now()};
    if(ev.crowns>=4){
-    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;
+    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusVariant=rollBonusVariant();
     // The spin that triggers the bonus is a qualifying round too: collect seals only if it cleared 8+ runes.
     round.bonusSealX=cascade.hadQualifyingClear?(Number(cascade.bonusSealX)||0):0;
     // The triggering spin's rune payout is always counted. Apply the seal
@@ -2433,7 +2443,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   spinning=true;update();
   try{
    state.balance-=price;cfg.stake=String(stake);
-   round={status:'bonus',stake,grid:makeGrid(true),lastWins:[],remaining:15,totalSpins:15,extraSpins:0,bonusWinX:0,bonusSealX:0,bonusPurchased:true,bonusCost:price,createdAt:Date.now()};
+   round={status:'bonus',stake,grid:makeGrid(true),lastWins:[],remaining:15,totalSpins:15,extraSpins:0,bonusWinX:0,bonusSealX:0,bonusVariant:rollBonusVariant(),bonusPurchased:true,bonusCost:price,createdAt:Date.now()};
    persist();save();update();result('БОНУС КУПЛЕН · 15 ФРИСПИНОВ','bonus');
    $('rfHint').textContent=`Бонус куплен за ${fmtN(price)} апов. Все выигрыши будут начислены одной суммой после последнего вращения.`;
    await autoBonusLoop();
@@ -2443,7 +2453,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(!round||round.status!=='bonus'||round.remaining<=0)return;
   $('rfSpin').disabled=true;
   const roundCrownCount=rollCrownCountForRound();
-  const grid=makeGrid(true,roundCrownCount,rollBonusRuneCountForRound()),ev=evaluate(grid);
+  const grid=makeGrid(true,roundCrownCount,rollBonusRuneCountForRound(round.bonusVariant===true)),ev=evaluate(grid);
   await animateInitialGrid(grid);
   const cascade=await animateGrid(grid,true);
   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
