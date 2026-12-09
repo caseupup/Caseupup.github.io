@@ -662,6 +662,7 @@ let state=load(),selected=0,lastDrop=null,chosenTarget=null,selectedUpgradeItemR
 function moscowDayKey(date=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);const v={};parts.forEach(p=>v[p.type]=p.value);return `${v.year}-${v.month}-${v.day}`}
 function ensureStats(){if(!state.stats||typeof state.stats!=='object')state.stats={totalWon:0,casesOpened:0,gamesPlayed:0,dailyWon:0,dailyDate:moscowDayKey()};state.stats.totalWon=Math.max(0,Number(state.stats.totalWon)||0);state.stats.casesOpened=Math.max(0,Number(state.stats.casesOpened)||0);state.stats.gamesPlayed=Math.max(0,Number(state.stats.gamesPlayed)||0);if(state.stats.dailyDate!==moscowDayKey()){state.stats.dailyDate=moscowDayKey();state.stats.dailyWon=0}else state.stats.dailyWon=Math.max(0,Number(state.stats.dailyWon)||0)}
 function addWon(amount){ensureStats();const gain=Math.max(0,Math.floor(Number(amount)||0));state.stats.totalWon+=gain;state.stats.dailyWon+=gain}
+function creditRuneForgePayout(id,payout){ensureStats();const key=String(id||'');if(!key)return false;const records=Array.isArray(state.runeForgeSettlements)?state.runeForgeSettlements:[];if(records.some(x=>x&&String(x.id)===key))return false;const amount=Math.max(0,Math.floor(Number(payout)||0));state.balance=(Number(state.balance)||0)+amount;if(amount>0)addWon(amount);state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;records.push({id:key,payout:amount});state.runeForgeSettlements=records.slice(-100);return true}
 function recoverPendingTreasure(target){if(!target||!target.pendingTreasure)return false;const pending=target.pendingTreasure;const id=String(pending.id||`${pending.stake||0}:${pending.payout||0}:${pending.phase||0}`);const settled=Array.isArray(target.settledTreasureIds)?target.settledTreasureIds:[];if(!settled.includes(id)){target.balance+=Number(pending.payout)||0;settled.push(id)}target.settledTreasureIds=settled.slice(-30);target.pendingTreasure=null;target.lastTreasureRecovery=Date.now();return true}
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x.balance==='number'&&Array.isArray(x.inventory)){if(recoverPendingTreasure(x))localStorage.setItem(KEY,JSON.stringify(x));state=x;if(!state.caseCooldowns||typeof state.caseCooldowns!=='object')state.caseCooldowns={};ensureStats();return state}}catch(e){}return{balance:500,inventory:[],bonusAt:0,caseCooldowns:{},stats:{totalWon:0,casesOpened:0,gamesPlayed:0,dailyWon:0,dailyDate:moscowDayKey()}}}
 
@@ -692,6 +693,7 @@ window.caseupApplyCloudState=function(remote){
  if(treasureBusy&&state.pendingTreasure)return;
  let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
  const localSettled=Array.isArray(local?.settledTreasureIds)?local.settledTreasureIds:[];
+ const localRuneForgeSettlements=Array.isArray(local?.runeForgeSettlements)?local.runeForgeSettlements:[];
  const remotePendingId=remote.pendingTreasure?.id==null?null:String(remote.pendingTreasure.id);
  const localAlreadySettled=!!(remotePendingId&&localSettled.includes(remotePendingId));
  state={...remote,oneTimeGiftClaimed:!!(remote.oneTimeGiftClaimed||local?.oneTimeGiftClaimed)};
@@ -699,11 +701,22 @@ window.caseupApplyCloudState=function(remote){
  // Keep the locally finalized payout if Firestore delivers an older snapshot
  // that still contains the same pending round.
  if(local&&(local.pendingTreasure||localAlreadySettled))state={...local,settledTreasureIds:state.settledTreasureIds};
+ let runeForgeRecovered=false;
+ const mergedRuneForge=Array.isArray(state.runeForgeSettlements)?state.runeForgeSettlements:[];
+ for(const record of localRuneForgeSettlements){
+  if(!record||!record.id||mergedRuneForge.some(x=>x&&String(x.id)===String(record.id)))continue;
+  const amount=Math.max(0,Math.floor(Number(record.payout)||0));
+  state.balance=(Number(state.balance)||0)+amount;
+  if(amount>0)addWon(amount);
+  ensureStats();state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;
+  mergedRuneForge.push({id:String(record.id),payout:amount});runeForgeRecovered=true;
+ }
+ state.runeForgeSettlements=mergedRuneForge.slice(-100);
  const recovered=recoverPendingTreasure(state);
  ensureStats();localStorage.setItem(KEY,JSON.stringify(state));
  render();renderStats();
- // Persist the recovered/settled state so another device cannot recover the same round again.
- if(recovered&&window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('Treasure recovery cloud sync failed:',e));
+ // Persist recovered treasure and RuneForge awards so stale cloud snapshots cannot erase them.
+ if((recovered||runeForgeRecovered)&&window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('Recovery cloud sync failed:',e));
 };
 function fmt(n){return Math.round(n).toLocaleString('ru-RU')}
 function hasLiveLastDrop(){return !!lastDrop&&state.inventory.some(it=>it===lastDrop||(lastDrop.dropId&&it?.dropId===lastDrop.dropId))}
@@ -2223,9 +2236,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  // then close the bonus so no free spins resume after refresh.
  if(round?.status==='bonus'){
   const recoveredPayout=Math.max(0,Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)));
-  round.status='done';round.remaining=0;round.lastPayout=recoveredPayout;round.recoveredAfterReload=true;
-  if(recoveredPayout>0){state.balance+=recoveredPayout;addWon(recoveredPayout)}
-  if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;
+  const settlementId=String(round.payoutId||('runeforge:'+String(round.createdAt||Date.now())));
+  round.payoutId=settlementId;round.status='done';round.remaining=0;round.lastPayout=recoveredPayout;round.recoveredAfterReload=true;
+  creditRuneForgePayout(settlementId,recoveredPayout);
+  // Save the balance and settlement marker before closing the round: a reload between
+  // these writes will see the marker and cannot award the same bonus twice.
   save();persist();
  }
  const art=name=>typeof iconFor==='function'?iconFor(name,'Редкий'):`<span>${name}</span>`;
@@ -2234,11 +2249,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  function rollNormalRuneCountForRound(){
   // Ordinary spins only: exact mutually-exclusive outcomes rolled once per round.
   const roll=Math.random()*100;
-  if(roll<6.15416)return 8;
-  if(roll<11.40612)return 9;
-  if(roll<14.29780)return 10;
-  if(roll<15.75955)return 11;
-  if(roll<16.6161286)return 12;
+  if(roll<8.21179)return 8;
+  if(roll<14.58375)return 9;
+  if(roll<18.94055)return 10;
+  if(roll<21.3723)return 11;
+  if(roll<22.74795786)return 12;
   return 0;
  }
  function rollBonusVariant(){return Math.random()*100<22;}
@@ -2254,11 +2269,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    if(roll<32.4337586)return 12;
    return 0;
   }
-  if(roll<7.71179)return 8;
-  if(roll<13.68375)return 9;
-  if(roll<17.80055)return 10;
-  if(roll<20.0323)return 11;
-  if(roll<21.22795786)return 12;
+  if(roll<8.21179)return 8;
+  if(roll<14.58375)return 9;
+  if(roll<18.94055)return 10;
+  if(roll<21.3723)return 11;
+  if(roll<22.74795786)return 12;
   return 0;
  }
  function makeSymbol(bonus,allowCrown=true,excludeRuneId=null){
@@ -2381,7 +2396,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   $('rfModalText').textContent=`Итоговый выигрыш · общий множитель ×${Number(multiplier||0).toFixed(4)}`;
   $('rfBonusModal').classList.remove('hidden');
  }
- function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);round.status='done';round.remaining=0;round.lastPayout=payout;state.balance+=payout;if(payout>0)addWon(payout);if(state.stats)state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;persist();save();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
+ function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);const settlementId=String(round.payoutId||('runeforge:'+String(round.createdAt||Date.now())));round.payoutId=settlementId;round.status='done';round.remaining=0;round.lastPayout=payout;creditRuneForgePayout(settlementId,payout);save();persist();update();result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
  async function spin(){
   if(spinning)return;
   if(round?.status==='bonus')return;
@@ -2399,7 +2414,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
    // Include royal bonus tokens that may have dropped during an 8+ cascade.
    ev.crowns=evaluate(grid).crowns;ev.tokens=ev.crowns;
-   round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now()};
+   round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now(),payoutId:'runeforge:'+Date.now()+':'+Math.random().toString(36).slice(2)};
    if(ev.crowns>=4){
     round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusVariant=rollBonusVariant();
     // The spin that triggers the bonus is a qualifying round too: collect seals only if it cleared 8+ runes.
@@ -2443,7 +2458,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   spinning=true;update();
   try{
    state.balance-=price;cfg.stake=String(stake);
-   round={status:'bonus',stake,grid:makeGrid(true),lastWins:[],remaining:15,totalSpins:15,extraSpins:0,bonusWinX:0,bonusSealX:0,bonusVariant:rollBonusVariant(),bonusPurchased:true,bonusCost:price,createdAt:Date.now()};
+   round={status:'bonus',stake,grid:makeGrid(true),lastWins:[],remaining:15,totalSpins:15,extraSpins:0,bonusWinX:0,bonusSealX:0,bonusVariant:rollBonusVariant(),bonusPurchased:true,bonusCost:price,createdAt:Date.now(),payoutId:'runeforge:'+Date.now()+':'+Math.random().toString(36).slice(2)};
    persist();save();update();result('БОНУС КУПЛЕН · 15 ФРИСПИНОВ','bonus');
    $('rfHint').textContent=`Бонус куплен за ${fmtN(price)} апов. Все выигрыши будут начислены одной суммой после последнего вращения.`;
    await autoBonusLoop();
