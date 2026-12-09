@@ -2241,13 +2241,13 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  const randomInt=n=>Math.floor(Math.random()*n);
  const payoutTier=count=>count>=12?2:count>=10?1:count>=8?0:-1;
  function rollNormalRuneCountForRound(){
-  // Ordinary spins: requested mutually-exclusive outcome probabilities.
+  // Ordinary spins: updated mutually-exclusive outcome probabilities.
   const roll=Math.random()*100;
-  if(roll<8.81179)return 8;
-  if(roll<15.58375)return 9;
-  if(roll<20.34055)return 10;
-  if(roll<23.0023)return 11;
-  if(roll<24.57795786)return 12;
+  if(roll<8.21179)return 8;
+  if(roll<14.58375)return 9;
+  if(roll<18.94055)return 10;
+  if(roll<21.3023)return 11;
+  if(roll<22.62795786)return 12;
   return 0;
  }
  function rollBonusVariant(){return Math.random()*100<22;}
