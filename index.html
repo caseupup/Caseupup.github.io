@@ -2241,6 +2241,16 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(roll<16.6161286)return 12;
   return 0;
  }
+ function rollBonusRuneCountForRound(){
+  // Bonus spins only: mutually exclusive total probabilities for 8+ matches.
+  const roll=Math.random()*100;
+  if(roll<7.15179)return 8;
+  if(roll<12.60375)return 9;
+  if(roll<16.48543)return 10;
+  if(roll<18.34718)return 11;
+  if(roll<19.24283786)return 12;
+  return 0;
+ }
  function makeSymbol(bonus,allowCrown=true,excludeRuneId=null){
   let roll=Math.random()*(allowCrown?100:100-crownChance);
   if(allowCrown&&roll<crownChance)return {type:'crown'};
@@ -2255,13 +2265,13 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   return {type:'rune',id:available[0]?.id||'lightning'};
  }
  function makeGrid(bonus=false,plannedCrowns=null,plannedRuneCount=null){
-  if(!bonus&&Number.isInteger(plannedRuneCount)){
+  if(Number.isInteger(plannedRuneCount)){
    const targetCount=Math.max(0,plannedRuneCount);
    const chosenRune=targetCount>=8?runeDefs[randomInt(runeDefs.length)].id:null;
    // Re-roll the background until it contains no accidental 8+ rune win;
    // the selected target rune is then inserted exactly once in the requested count.
    for(let attempt=0;attempt<500;attempt++){
-    const grid=Array.from({length:30},()=>makeSymbol(false,false,chosenRune));
+    const grid=Array.from({length:30},()=>makeSymbol(bonus,false,chosenRune));
     const positions=Array.from({length:30},(_,i)=>i);
     for(let i=0;i<Math.min(30,Number(plannedCrowns)||0);i++){
      const j=i+Math.floor(Math.random()*(positions.length-i));
@@ -2433,7 +2443,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(!round||round.status!=='bonus'||round.remaining<=0)return;
   $('rfSpin').disabled=true;
   const roundCrownCount=rollCrownCountForRound();
-  const grid=makeGrid(true,roundCrownCount),ev=evaluate(grid);
+  const grid=makeGrid(true,roundCrownCount,rollBonusRuneCountForRound()),ev=evaluate(grid);
   await animateInitialGrid(grid);
   const cascade=await animateGrid(grid,true);
   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
