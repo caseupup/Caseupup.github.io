@@ -694,6 +694,8 @@ window.caseupApplyCloudState=function(remote){
  let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
  const localSettled=Array.isArray(local?.settledTreasureIds)?local.settledTreasureIds:[];
  const localRuneForgeSettlements=Array.isArray(local?.runeForgeSettlements)?local.runeForgeSettlements:[];
+ let localRuneForgeRound=null;
+ try{localRuneForgeRound=JSON.parse(localStorage.getItem('caseup_runeforge_round_v1')||'null')}catch(_){}
  const remotePendingId=remote.pendingTreasure?.id==null?null:String(remote.pendingTreasure.id);
  const localAlreadySettled=!!(remotePendingId&&localSettled.includes(remotePendingId));
  state={...remote,oneTimeGiftClaimed:!!(remote.oneTimeGiftClaimed||local?.oneTimeGiftClaimed)};
@@ -710,6 +712,26 @@ window.caseupApplyCloudState=function(remote){
   if(amount>0)addWon(amount);
   ensureStats();state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;
   mergedRuneForge.push({id:String(record.id),payout:amount});runeForgeRecovered=true;
+ }
+ // A bonus round can still be marked active if the page was refreshed before
+ // its final settlement. Recover it here as well, after the cloud profile arrives.
+ // The stable payout ID makes this safe if the local startup recovery already ran.
+ if(localRuneForgeRound?.status==='bonus'){
+  const settlementId=String(localRuneForgeRound.payoutId||('runeforge:'+String(localRuneForgeRound.createdAt||Date.now())));
+  const amount=Math.max(0,Math.floor((Number(localRuneForgeRound.stake)||0)*(Number(localRuneForgeRound.bonusWinX)||0)));
+  if(!mergedRuneForge.some(x=>x&&String(x.id)===settlementId)){
+   state.balance=(Number(state.balance)||0)+amount;
+   if(amount>0)addWon(amount);
+   ensureStats();state.stats.gamesPlayed=(Number(state.stats.gamesPlayed)||0)+1;
+   mergedRuneForge.push({id:settlementId,payout:amount});
+   runeForgeRecovered=true;
+  }
+  localRuneForgeRound.payoutId=settlementId;
+  localRuneForgeRound.status='done';
+  localRuneForgeRound.remaining=0;
+  localRuneForgeRound.lastPayout=amount;
+  localRuneForgeRound.recoveredAfterReload=true;
+  try{localStorage.setItem('caseup_runeforge_round_v1',JSON.stringify(localRuneForgeRound))}catch(_){}
  }
  state.runeForgeSettlements=mergedRuneForge.slice(-100);
  const recovered=recoverPendingTreasure(state);
@@ -2411,7 +2433,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    const grid=makeGrid(false,roundCrownCount,normalRuneCount),ev=evaluate(grid);
    await animateInitialGrid(grid);
    const cascade=await animateGrid(grid,false,true);
-   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
+   ev.rawX=cascade.rawX;ev.wins=cascade.wins;
+   // In ordinary spins, all X-seals collected from the winning field and every
+   // cascade refill (including the final refill) multiply the round's rune payout.
+   ev.sealTotal=cascade.hadQualifyingClear?(Number(cascade.bonusSealX)||0):0;
+   ev.totalX=cascade.rawX>0?cascade.rawX*(ev.sealTotal||1):0;
    // Include royal bonus tokens that may have dropped during an 8+ cascade.
    ev.crowns=evaluate(grid).crowns;ev.tokens=ev.crowns;
    round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now(),payoutId:'runeforge:'+Date.now()+':'+Math.random().toString(36).slice(2)};
