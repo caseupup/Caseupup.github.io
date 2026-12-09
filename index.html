@@ -2244,11 +2244,11 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  function rollBonusRuneCountForRound(){
   // Bonus spins only: mutually exclusive total probabilities for 8+ matches.
   const roll=Math.random()*100;
-  if(roll<7.15179)return 8;
-  if(roll<12.60375)return 9;
-  if(roll<16.48543)return 10;
-  if(roll<18.34718)return 11;
-  if(roll<19.24283786)return 12;
+  if(roll<7.71179)return 8;
+  if(roll<13.68375)return 9;
+  if(roll<17.80055)return 10;
+  if(roll<20.0323)return 11;
+  if(roll<21.22795786)return 12;
   return 0;
  }
  function makeSymbol(bonus,allowCrown=true,excludeRuneId=null){
