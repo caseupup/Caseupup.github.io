@@ -2254,18 +2254,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
  try{cfg={...cfg,...JSON.parse(localStorage.getItem(CFG)||'{}')};round=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){round=null}
  const fmtN=n=>typeof fmt==='function'?fmt(Math.floor(Number(n)||0)):Math.floor(Number(n)||0).toLocaleString('ru-RU');
  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(round));localStorage.setItem(CFG,JSON.stringify(cfg))}catch(e){console.warn('RuneForge save failed',e)}};
- // A page reload ends an unfinished free-spin bonus: credit the accumulated win once,
- // then close the bonus so no free spins resume after refresh.
- if(round?.status==='bonus'){
-  const recoveredPayout=Math.max(0,Math.floor((Number(round.stake)||0)*(Number(round.bonusWinX)||0)));
-  const settlementId=String(round.payoutId||('runeforge:'+String(round.createdAt||Date.now())));
-  round.payoutId=settlementId;round.status='done';round.remaining=0;round.lastPayout=recoveredPayout;round.recoveredAfterReload=true;
-  creditRuneForgePayout(settlementId,recoveredPayout);
-  // Save the balance and settlement marker before closing the round: a reload between
-  // these writes will see the marker and cannot award the same bonus twice.
-  persist();save();
-  if(window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('RuneForge reload recovery cloud sync failed:',e));
- }
+ // Keep unfinished rounds open after reload. Their saved grid is replayed and settled
+ // when RuneForge is opened; settlement IDs prevent duplicate balance credits.
  const art=name=>typeof iconFor==='function'?iconFor(name,'Редкий'):`<span>${name}</span>`;
  const randomInt=n=>Math.floor(Math.random()*n);
  const payoutTier=count=>count>=12?2:count>=10?1:count>=8?0:-1;
@@ -2420,6 +2410,27 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   $('rfBonusModal').classList.remove('hidden');
  }
  function settleBonus(){if(round?.status!=='bonus')return;const payout=Math.floor(round.stake*round.bonusWinX);const settlementId=String(round.payoutId||('runeforge:'+String(round.createdAt||Date.now())));round.payoutId=settlementId;round.status='done';round.remaining=0;round.lastPayout=payout;creditRuneForgePayout(settlementId,payout);persist();save();update();if(window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('RuneForge bonus cloud settlement failed:',e));result(`БОНУС ЗАВЕРШЁН · ВЫИГРЫШ ${fmtN(payout)} АПОВ`,payout>0?'good':'');$('rfHint').textContent=`За бонусную игру накоплено ×${round.bonusWinX.toFixed(4)}. Награда начислена на баланс.`;showBonusModal('БОНУС ЗАВЕРШЁН!',payout,round.bonusWinX)}
+ async function resumePendingNormal(){
+  if(round?.status!=='pendingNormal'||!Array.isArray(round.grid))return;
+  spinning=true;$('rfSpin').disabled=true;
+  try{
+   const stake=Math.max(0,Math.floor(Number(round.stake)||0));
+   await animateInitialGrid(round.grid);
+   const cascade=await animateGrid(round.grid,false,true);
+   const sealTotal=cascade.hadQualifyingClear?(Number(cascade.bonusSealX)||0):0;
+   const totalX=cascade.rawX>0?cascade.rawX*(sealTotal||1):0;
+   const crowns=evaluate(round.grid).crowns;
+   if(crowns>=4){
+    round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusVariant=rollBonusVariant();
+    round.bonusSealX=sealTotal;round.bonusWinX=cascade.rawX>0?cascade.rawX*(sealTotal>0?sealTotal:1):0;
+    round.pendingNormalRecovery=false;persist();save();update();await autoBonusLoop();return;
+   }
+   const payout=Math.floor(stake*totalX);round.status='done';round.lastPayout=payout;round.pendingNormalRecovery=false;
+   creditRuneForgePayout(round.payoutId,payout);persist();save();update();
+   if(window.caseupCloud?.saveStateImmediate)window.caseupCloud.saveStateImmediate(state).catch(e=>console.warn('RuneForge recovery cloud sync failed:',e));
+   result(payout>0?`ВЫИГРЫШ ${fmtN(payout)} АПОВ`:'ПОПРОБУЙ ЕЩЁ РАЗ',payout>0?'good':'');
+  }finally{spinning=false;update()}
+ }
  async function spin(){
   if(spinning)return;
   if(round?.status==='bonus')return;
@@ -2432,6 +2443,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    const roundCrownCount=rollCrownCountForRound();
    const normalRuneCount=rollNormalRuneCountForRound();
    const grid=makeGrid(false,roundCrownCount,normalRuneCount),ev=evaluate(grid);
+   round={status:'pendingNormal',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now(),payoutId:'runeforge:'+Date.now()+':'+Math.random().toString(36).slice(2),pendingNormalRecovery:true};
+   persist();save();
    await animateInitialGrid(grid);
    const cascade=await animateGrid(grid,false,true);
    ev.rawX=cascade.rawX;ev.wins=cascade.wins;
@@ -2441,7 +2454,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    ev.totalX=cascade.rawX>0?cascade.rawX*(ev.sealTotal||1):0;
    // Include royal bonus tokens that may have dropped during an 8+ cascade.
    ev.crowns=evaluate(grid).crowns;ev.tokens=ev.crowns;
-   round={status:'done',stake,grid,lastWins:[],lastPayout:0,createdAt:Date.now(),payoutId:'runeforge:'+Date.now()+':'+Math.random().toString(36).slice(2)};
+   round.grid=grid;round.status='done';round.pendingNormalRecovery=false;
    if(ev.crowns>=4){
     round.status='bonus';round.remaining=15;round.totalSpins=15;round.extraSpins=0;round.bonusVariant=rollBonusVariant();
     // The spin that triggers the bonus is a qualifying round too: collect seals only if it cleared 8+ runes.
@@ -2497,7 +2510,8 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(!round||round.status!=='bonus'||round.remaining<=0)return;
   $('rfSpin').disabled=true;
   const roundCrownCount=rollCrownCountForRound();
-  const grid=makeGrid(true,roundCrownCount,rollBonusRuneCountForRound(round.bonusVariant===true)),ev=evaluate(grid);
+  const grid=Array.isArray(round.pendingBonusGrid)?round.pendingBonusGrid:makeGrid(true,roundCrownCount,rollBonusRuneCountForRound(round.bonusVariant===true)),ev=evaluate(grid);
+  if(!Array.isArray(round.pendingBonusGrid)){round.pendingBonusGrid=grid;persist();save()}
   await animateInitialGrid(grid);
   const cascade=await animateGrid(grid,true);
   ev.totalX=cascade.totalX;ev.rawX=cascade.rawX;ev.wins=cascade.wins;
@@ -2514,7 +2528,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
    :0;
   // Existing crown-based extra-spin mechanic remains separate from the X multiplier.
   const finalBonusSymbols=evaluate(grid);ev.tokens=finalBonusSymbols.tokens;ev.crowns=finalBonusSymbols.crowns;
-  round.grid=grid;round.lastWins=[];round.bonusWinX+=bonusSpinX;round.remaining--;
+  round.grid=grid;round.lastWins=[];round.bonusWinX+=bonusSpinX;round.remaining--;delete round.pendingBonusGrid;
   const extra=ev.tokens>=3?(ev.tokens===3?5:ev.tokens===4?8:10):0;
   if(extra){round.remaining+=extra;round.totalSpins+=extra;round.extraSpins+=extra}
   persist();update();
@@ -2524,13 +2538,13 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(round.remaining<=0)settleBonus();
  }
  async function autoBonusLoop(){while(round?.status==='bonus'&&round.remaining>0){await new Promise(resolve=>setTimeout(resolve,220));if(round?.status!=='bonus'||round.remaining<=0)break;await bonusSpinInternal()}if(round?.status==='bonus'&&round.remaining<=0)settleBonus()}
- $('openRuneForge').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.add('hidden');$('minesGame').classList.add('hidden');$('runeforgeGame').classList.remove('hidden');update();if(round?.status==='bonus'&&!spinning){spinning=true;$('rfSpin').disabled=true;autoBonusLoop().finally(()=>{spinning=false;update()})}window.scrollTo({top:0,behavior:'smooth'})});
+ $('openRuneForge').addEventListener('click',()=>{$('gamesHome').classList.add('hidden');$('treasure').classList.add('hidden');$('minesGame').classList.add('hidden');$('runeforgeGame').classList.remove('hidden');update();if(round?.status==='pendingNormal'&&!spinning){resumePendingNormal()}else if(round?.status==='bonus'&&!spinning){spinning=true;$('rfSpin').disabled=true;autoBonusLoop().finally(()=>{spinning=false;update()})}window.scrollTo({top:0,behavior:'smooth'})});
  $('backFromRuneForge').addEventListener('click',()=>{$('runeforgeGame').classList.add('hidden');$('gamesHome').classList.remove('hidden')});
  $('rfSpin').addEventListener('click',spin);$('rfBuyBonus').addEventListener('click',buyBonus);$('rfModalClose').addEventListener('click',()=>$('rfBonusModal').classList.add('hidden'));$('rfModalBuy').addEventListener('click',confirmBuyBonus);$('rfBonusModal').addEventListener('click',e=>{if(e.target===$('rfBonusModal'))$('rfBonusModal').classList.add('hidden')});$('rfStake').addEventListener('input',e=>{if(round?.status==='bonus')return;cfg.stake=e.target.value;persist();$('rfStakeLabel').textContent=fmtN(Number(cfg.stake)||0)});
  $('rfStakeMinus').addEventListener('click',()=>{if(round?.status==='bonus')return;const n=Math.max(1,Math.floor(Number($('rfStake').value)||1)-100);$('rfStake').value=n;cfg.stake=String(n);persist();$('rfStakeLabel').textContent=fmtN(n)});
  $('rfStakePlus').addEventListener('click',()=>{if(round?.status==='bonus')return;const n=Math.max(1,Math.floor(Number($('rfStake').value)||0)+100);$('rfStake').value=n;cfg.stake=String(n);persist();$('rfStakeLabel').textContent=fmtN(n)});
  $('rfStake').addEventListener('change',()=>{if(round?.status==='bonus')return;const n=Math.max(1,Math.floor(Number($('rfStake').value)||1));$('rfStake').value=n;cfg.stake=String(n);persist();$('rfStakeLabel').textContent=fmtN(n)});
- if(round&&(!Number.isFinite(Number(round.stake))||!['bonus','done'].includes(round.status)))round=null;
+ if(round&&(!Number.isFinite(Number(round.stake))||!['bonus','done','pendingNormal'].includes(round.status)))round=null;
  paytable();update();
 })();
 </script>
