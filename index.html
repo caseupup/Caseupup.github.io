@@ -2276,7 +2276,7 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
   if(allowCrown)roll-=crownChance;
   for(const seal of sealDefs){if(roll<seal.p)return {type:'seal',x:seal.x};roll-=seal.p;}
   // Rune percentages are relative weights and are normalized into the remaining cell probability.
-  const weights=gameVariant?{lightning:24,power:16,rune:15,soul:13,evil:11,hammer:9,token:7,obsidian:5}:{lightning:25,power:20,rune:15,soul:12,evil:10,hammer:9,token:6,obsidian:3};
+  const weights=gameVariant?{lightning:24,power:16,rune:15,soul:13,evil:11,hammer:9,token:7,obsidian:5}:(bonus?{lightning:25,power:20,rune:15,soul:12,evil:10,hammer:9,token:6,obsidian:3}:{lightning:30,power:20,rune:15,soul:13,evil:8,hammer:6,token:5,obsidian:3});
   const available=runeDefs.filter(d=>d.id!==excludeRuneId);
   const total=available.reduce((sum,d)=>sum+weights[d.id],0);
   let runeRoll=Math.random()*total;
