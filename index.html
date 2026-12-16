@@ -463,6 +463,38 @@ input,select,textarea{font-size:16px;max-width:100%}
 .special-case-art img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 0 8px #ffffff55)}
 @media(max-width:390px){.profile-item-slots{width:min(100%,252px)!important}.profile-item-slot{height:74px!important}}
 
+
+/* CaseUp multi-open */
+.multi-open-picker{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:11px 0 2px;padding:10px;border:1px solid #2d4357;border-radius:12px;background:#111d2a}
+.multi-open-picker .multi-label{width:100%;font-size:11px;color:var(--muted);font-weight:850;letter-spacing:.8px;text-align:center}
+.multi-open-choice{min-width:43px;padding:9px 12px;border:1px solid #3b5066;border-radius:9px;background:#1b2b3c;color:#dce7f2;font-weight:900;cursor:pointer}
+.multi-open-choice.active{border-color:var(--accent);background:#1d443b;color:#baffdf;box-shadow:0 0 0 1px #31c48d33}
+.multi-open-picker.disabled{opacity:.42;filter:grayscale(.4)}
+.multi-open-picker.disabled .multi-open-choice{cursor:not-allowed}
+.multi-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.multi-result-item{min-width:0;padding:10px 6px;border:1px solid #36516a;border-radius:12px;background:linear-gradient(145deg,#203247,#131f2d);text-align:center;animation:multiItemPop .35s ease-out both}
+.multi-result-item .item-icon{display:flex;width:54px;height:54px;margin:0 auto 5px;float:none}
+.multi-result-item b{display:block;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.multi-result-item small{display:block;margin-top:4px;color:var(--gold);font-size:10px;font-weight:850}
+.multi-result-total{margin:8px 0 12px;color:var(--muted);font-size:12px;text-align:center}
+.multi-result-total strong{color:var(--gold);font-size:16px}
+@keyframes multiItemPop{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(min-width:650px){.multi-results{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+
+/* Отдельная страница открытия кейса */
+.case-room{position:relative;min-height:calc(100vh - 150px);padding-top:2px;animation:caseRoomIn .22s ease-out}
+.case-room-back{display:inline-flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 15px;border:1px solid #3a5068;border-radius:12px;background:linear-gradient(145deg,#24364a,#172536);color:#eef5ff;font:800 13px inherit;cursor:pointer;box-shadow:0 5px 16px #0003}
+.case-room-back span{font-size:25px;line-height:16px;color:#8fd7ff}
+.case-room .case-stage{max-width:820px;margin:0 auto 18px;padding:clamp(16px,3vw,26px)}
+.case-room .case-title{font-size:clamp(25px,4vw,34px);margin-top:10px}
+.case-room .reel-wrap{height:clamp(130px,24vw,190px);margin:20px 0}
+.case-room .reel-item{flex-basis:108px;height:108px}
+.case-room .contents{margin-top:24px}
+.case-room .drop-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+#caseListing{animation:caseRoomIn .22s ease-out}
+@keyframes caseRoomIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.case-room{min-height:calc(100vh - 125px)}.case-room-back{margin-bottom:10px}.case-room .case-stage{padding:14px}.case-room .drop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <div class="auth-screen" id="authScreen" style="display:none">
@@ -516,11 +548,20 @@ input,select,textarea{font-size:16px;max-width:100%}
 <main class="wrap">
 <header class="top"><div class="brand" id="brandHome" role="button" tabindex="0" aria-label="На главную"><div class="logo">Case<span>Up</span></div><div class="sub">VIRTUAL CASE OPENING</div></div><div style="display:flex;align-items:center;gap:7px;justify-content:flex-end;flex-shrink:0"><div class="balance-pill"><span class="coin">🪙</span><span class="balance-value" id="balance">500</span></div><button class="gift-shortcut" id="donateShortcut" type="button" aria-label="Донат" title="Донат">$</button><button class="profile-shortcut" id="profileShortcut" type="button" aria-label="Открыть профиль" title="Профиль"><span id="headerAvatar" class="avatar-mark">CU</span></button></div></header>
 <nav class="nav"><button class="active" data-tab="cases">📦 Кейсы</button><button data-tab="upgrade">⚡ Апгрейд</button><button data-tab="games">🎮 Игры</button><button data-tab="bonus">🎁 Бонус</button><button data-tab="inventory">🎒 Инвентарь</button></nav>
-<section id="cases"><div class="section case-stage"><div class="stage-kicker">МЕНЮ ОТКРЫТИЯ</div><div class="case-title" id="caseName">Обычный</div><div class="price" id="casePrice">100 апов</div><div class="case-description">Выбери кейс ниже и попробуй получить предмет</div>
+<section id="cases"><div id="caseRoom" class="case-room hidden"><button id="caseRoomBack" class="case-room-back" type="button" aria-label="Назад к кейсам"><span aria-hidden="true">←</span><b>К кейсам</b></button><div class="section case-stage"><div class="stage-kicker">МЕНЮ ОТКРЫТИЯ</div><div class="case-title" id="caseName">Обычный</div><div class="price" id="casePrice">100 апов</div><div class="case-description">Выбери кейс ниже и попробуй получить предмет</div>
 <div id="reelWrap" class="reel-wrap"><div id="reelTrack" class="reel-track"></div><div class="reel-pointer"></div></div>
 <div id="caseResult" class="hidden"></div><div class="case-open-row"><button class="quick-toggle" id="fastCaseToggle" type="button" aria-label="Быстрое открытие" aria-pressed="false" title="Быстрое открытие"><span class="bolt">⚡</span></button><button class="primary" id="open" style="width:100%">🔓 Открыть кейс</button></div>
-<div class="contents"><div class="contents-title">СОДЕРЖИМОЕ ВЫБРАННОГО КЕЙСА</div><div id="caseContents" class="drop-grid"></div></div></div>
-<div class="special-case-section"><div class="special-case-heading">👑 КЕЙСЫ ПОДПИСКИ</div><div class="special-case-grid" id="specialCaseGrid"></div></div><h2 style="margin-top:18px">📦 Все кейсы</h2><div class="case-grid" id="caseGrid"></div></section>
+<div class="multi-open-picker" id="multiOpenPicker" aria-label="Количество кейсов">
+ <div class="multi-label">МУЛЬТИ-ОТКРЫТИЕ · КОЛИЧЕСТВО</div>
+ <button class="multi-open-choice active" type="button" data-open-count="1">×1</button>
+ <button class="multi-open-choice" type="button" data-open-count="2">×2</button>
+ <button class="multi-open-choice" type="button" data-open-count="3">×3</button>
+ <button class="multi-open-choice" type="button" data-open-count="5">×5</button>
+ <button class="multi-open-choice" type="button" data-open-count="10">×10</button>
+</div>
+
+<div class="contents"><div class="contents-title">СОДЕРЖИМОЕ ВЫБРАННОГО КЕЙСА</div><div id="caseContents" class="drop-grid"></div></div></div></div>
+<div id="caseListing"><div class="special-case-section"><div class="special-case-heading">👑 КЕЙСЫ ПОДПИСКИ</div><div class="special-case-grid" id="specialCaseGrid"></div></div><h2 style="margin-top:18px">📦 Все кейсы</h2><div class="case-grid" id="caseGrid"></div></div></section>
 <section id="inventory" class="hidden"><h2 class="inventory-title">🎒 Инвентарь</h2><div class="inventory-items-title">Предметы:</div><div id="items"></div><button class="primary inventory-sell-all" id="sellAllItems" type="button" disabled>Продать все</button></section>
 <section id="upgrade" class="hidden"><h2>⚡ Апгрейд</h2><div class="section"><p class="muted" id="upgradeFeeDescription" style="text-align:center;margin-top:0">Выбери исходный предмет и цель. Комиссия апгрейда — 5%.</p>
 <div class="upgrade-layout"><div class="wheel-wrap"><div class="wheel" id="wheel"></div><div class="special-marker" id="specialMarker" aria-hidden="true">🔮</div><div class="needle" id="needle"></div><div class="wheel-center"><div class="chance" id="chance">0%</div><div class="chance-label">ШАНС УСПЕХА</div><div id="streakIndicator" style="font-size:11px;font-weight:800;color:#31c48d;margin-top:3px;display:none"></div></div></div><div class="wheel-hint" id="wheelHint">Выбери предмет и цель, чтобы рассчитать шанс</div></div>
@@ -658,7 +699,7 @@ input,select,textarea{font-size:16px;max-width:100%}
 <script>
 const CASES = [{"id":"ordinary","name":"Обычный","price":100,"drops":[["Обычный","Амулет",40,50],["Обычный","Каменный амулет",80,30],["Обычный","Водный амулет",135,15],["Редкий","Красный броник",225,5]]},{"id":"rare","name":"Редкий","price":250,"drops":[["Редкий","Каменный броник",145,50],["Редкий","Железная руда",200,25],["Редкий","Золото",325,13],["Редкий","Алмаз",450,10],["Эпический","Изумруд",675,2]]},{"id":"diamond","name":"Алмазный","price":500,"drops":[["Редкий","Золото",325,40],["Редкий","Каменный алмаз",390,30],["Эпический","Каменный изумруд",525,15],["Эпический","Аметист",775,10],["Эпический","Эмеральд",1025,5]]},{"id":"rune","name":"Рунический","price":1000,"drops":[["Эпический","Руна молнии",400,40],["Эпический","Руна силы",700,25],["Эпический","Руна",1100,20],["Эпический","Руна камня",1500,10],["Легендарный","Рунный камень",2250,5]]},{"id":"legends","name":"Легенды","price":2500,"drops":[["Эпический","Руна камня",1500,50],["Легендарный","Рунный камень",2250,20],["Легендарный","Рунный броник",2725,15],["Легендарный","Рунное золото",3350,10],["Легендарный","Рунный алмаз",3975,5]]},{"id":"amethyst","name":"Аметистовый","price":5000,"drops":[["Легендарный","Амулет рун",2250,30],["Легендарный","Рунный меч",3750,25],["Легендарный","Аметистовый броник",4800,20],["Легендарный","Руна аметиста",6100,15],["Легендарный","Аметистовый амулет",7520,7],["Легендарный","Аметист",9500,3]]},{"id":"eternal","name":"Вечный","price":10000,"drops":[["Легендарный","Каменный сапфир",6000,55],["Легендарный","Сапфир",9500,20],["Мифический","Руна вечности",12500,15],["Мифический","Сапфировый меч",15000,6],["Мифический","Меч вечности",18500,4]]},{"id":"cobra","name":"Кобра","price":25000,"drops":[["Мифический","Руна вечности",12500,25],["Мифический","Камень вечности",17200,15],["Мифический","Вечный меч",22300,15],["Мифический","Амулет вечности",27900,15],["Мифический","Каменный нефрит",34700,15],["Вечный","Нефритовый броник",40000,10],["Вечный","Нефритовая руна",54200,3],["Вечный","Кровавый амулет",63500,2]]},{"id":"blood","name":"Кровавый","price":50000,"drops":[["Вечный","Кровавый броник",13500,15],["Вечный","Голова дракона",21200,15],["Вечный","Трезубец",33750,15],["Вечный","Окровавленный меч",39200,10],["Вечный","Руна Крови",48300,15],["Вечный","Статуя силы",63000,10],["Вечный","Камень бесконечности",81750,8],["Вечный","Кровавый камень",99900,7],["Вечный","Лавовый молот",144390,3],["Экзотический","Лавовый камень",177800,2]]},{"id":"heavenly","name":"Небесный","price":100000,"drops":[["Вечный","Рунный молот",33000,20],["Вечный","Обсидиан",45000,15],["Вечный","Рунный щит",66000,10],["Вечный","Обсидиановое кольцо",78900,10],["Вечный","Лавовый клинок",93000,10],["Вечный","Обсидиановый жетон",127700,10],["Экзотический","Камень души",155500,10],["Экзотический","Рунное кольцо",197000,7],["Экзотический","Плазменный меч",222000,5],["Экзотический","Сфера",283300,3]]},{"id":"blackhole","name":"Чёрная дыра","price":250000,"drops":[["Вечный","Чёрный клинок",89100,15],["Вечный","Сфера зла",118700,15],["Экзотический","Космический меч",153200,10],["Экзотический","Инопланетный броник",184000,10],["Экзотический","Метеорит",227200,10],["Экзотический","Лавовый метеорит",243000,10],["Экзотический","Белая дыра",289100,12],["Экзотический","Руна бесконечности",377700,7],["Экзотический","Космический молот",488330,6],["Небесный","Внеземной амулет",573100,3],["Небесный","Чёрная дыра",689986,2]]},{"id":"water","name":"Водный","price":500000,"drops":[["Экзотический","Астероид",235250,25],["Экзотический","Коралл",289100,15],["Экзотический","Водный меч",338800,10],["Экзотический","Водный камень",399000,10],["Небесный","Руна воды",487000,10],["Небесный","Коралловый камень",601800,10],["Небесный","Кольцо Посейдона",732102,10],["Небесный","Статуэтка Посейдона",811100,7],["Небесный","Королевский трезубец",940000,3]]},{"id":"royal","name":"Королевский","price":1000000,"drops":[["Экзотический","Звезда Сириус",333200,15],["Экзотический","Королевский алмаз",383100,10],["Экзотический","Рубиновый амулет",470100,15],["Небесный","Корона",640000,10],["Небесный","Золотая статуэтка",777700,10],["Небесный","Статуя земли",830900,5],["Небесный","Королевский броник",990100,5],["Небесный","Ледяной молот",1239000,13],["Небесный","Рудной камень",1415000,7],["Небесный","Небесный меч",1780000,7],["Божественный","Кольцо галактик",2250250,2],["Божественный","Повреждённый череп",3333333,1]]},{"id":"premium","name":"Премиальный","price":2500,"drops":[["Золотой","Бумажная корона",2450,10],["Золотой","Бумажный меч",3000,10],["Золотой","Земляной броник",3750,10],["Золотой","Водный кинжал",5550,10],["Золотой","Земляной амулет",7300,10],["Золотой","Бумажная сфера",8550,10],["Золотой","Голова зомби",9990,10],["Золотой","Книга знаний",12200,10],["Золотой","Мишка",14990,10],["Золотой","Флаг богатства",19999,9.5],["Премиальная","Королевский значок",77777,0.5]]},{"id":"suprime","name":"Suprime","price":0,"drops":[["Suprime","Меч",2350,9],["Suprime","Змея",3330,9],["Suprime","Клинок",3780,9],["Suprime","Броник",4500,8.5],["Suprime","Горшок с цветком",5750,8],["Suprime","Бомба",7100,8],["Suprime","Премиальный сундук",8450,8],["Suprime","Телефон",9790,8],["Suprime","Книга богатства",11700,8],["Suprime","Руна богатства",13650,8],["Suprime","Подарок",15550,8],["Suprime","Доллар",18900,8],["Euro","Значок Suprime",55555,0.4],["Euro","Кольцо CaseUp",111111,0.1]]}];
 const KEY='caseup_player_v1', $=id=>document.getElementById(id);
-let state=load(),selected=0,lastDrop=null,chosenTarget=null,selectedUpgradeItemRef=null,spinning=false,upgradeBusy=false,treasureBusy=false,chainCount=0,fastUpgrade=false,fastCase=false,activeTab='cases',caseRunId=0,needleAnimation=null,upgradeTimers=[];
+let state=load(),selected=0,caseRoomOpen=false,lastDrop=null,chosenTarget=null,selectedUpgradeItemRef=null,spinning=false,upgradeBusy=false,treasureBusy=false,chainCount=0,fastUpgrade=false,fastCase=false,activeTab='cases',caseRunId=0,needleAnimation=null,upgradeTimers=[];
 function moscowDayKey(date=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);const v={};parts.forEach(p=>v[p.type]=p.value);return `${v.year}-${v.month}-${v.day}`}
 function ensureStats(){if(!state.stats||typeof state.stats!=='object')state.stats={totalWon:0,casesOpened:0,gamesPlayed:0,dailyWon:0,dailyDate:moscowDayKey()};state.stats.totalWon=Math.max(0,Number(state.stats.totalWon)||0);state.stats.casesOpened=Math.max(0,Number(state.stats.casesOpened)||0);state.stats.gamesPlayed=Math.max(0,Number(state.stats.gamesPlayed)||0);if(state.stats.dailyDate!==moscowDayKey()){state.stats.dailyDate=moscowDayKey();state.stats.dailyWon=0}else state.stats.dailyWon=Math.max(0,Number(state.stats.dailyWon)||0)}
 function addWon(amount){ensureStats();const gain=Math.max(0,Math.floor(Number(amount)||0));state.stats.totalWon+=gain;state.stats.dailyWon+=gain}
@@ -920,7 +961,7 @@ function renderCases(){
  grid.querySelectorAll('[data-case]').forEach(el=>el.classList.toggle('selected',Number(el.dataset.case)===selected));
  special.querySelectorAll('[data-case]').forEach(el=>el.classList.toggle('selected',Number(el.dataset.case)===selected));
  $('caseName').textContent=c.name;$('casePrice').textContent=c.id==='suprime'?'БЕСПЛАТНО · раз в 24 часа':c.id==='premium'?'2 500 апов · раз в 12 часов':fmt(c.price)+' апов';
- const can=canOpenCase(c);$('open').disabled=spinning||(!can&&state.balance>=c.price);$('open').textContent=spinning?'Открываем…':c.id==='suprime'?'🎁 Забрать бесплатный кейс':c.id==='premium'?'👑 Открыть за 2 500 апов':'🔓 Открыть кейс';
+ const can=canOpenCase(c);$('open').disabled=spinning||(!can&&state.balance>=c.price);$('open').textContent=spinning?'Открываем…':c.id==='suprime'?'🎁 Забрать бесплатный кейс':c.id==='premium'?'👑 Открыть за 2 500 апов':'🔓 Открыть кейс';setOpenCount((c.id==='premium'||c.id==='suprime')?1:selectedOpenCount);
  $('fastCaseToggle').disabled=spinning;
  const status=caseLockMessage(c);$('caseName').title=status;
  if(grid.dataset.contentsCase!==c.id){$('caseContents').innerHTML=c.drops.map((d,i)=>`<div class="drop-card ${rarityClass(d[0])} drop-card-${c.id}"><span class="drop-rarity-label ${rarityClass(d[0])}">${rarityLabel(d[0])}</span><span class="item-icon">${iconFor(d[1],d[0])}</span><div class="drop-card-copy"><b>${d[1]}</b><small>${fmt(d[2])} апов · ${d[3]}%</small></div></div>`).join('');grid.dataset.contentsCase=c.id;grid.dataset.contentsCount=String(c.drops.length)}
@@ -967,7 +1008,9 @@ function renderUpgrade(force=false,preferredIndex=null){
 }
 function idleCaseReel(force=false){const c=CASES[selected],track=$('reelTrack');if(!force&&track.dataset.idleCase===String(selected)&&track.classList.contains('idle')&&track.children.length){$('reelWrap').classList.remove('hidden');$('caseResult').classList.add('hidden');return}const arr=[];for(let i=0;i<12;i++)arr.push(c.drops[i%c.drops.length]);const doubled=[...arr,...arr];track.style.transition='none';track.style.animation='none';track.classList.remove('idle');track.innerHTML=doubled.map(d=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');track.style.transform='translate3d(0,0,0)';track.dataset.idleCase=String(selected);void track.offsetWidth;track.classList.add('idle');$('reelWrap').classList.remove('hidden');$('caseResult').classList.add('hidden')}
 function makeReel(winner,caseIndex=selected){const c=CASES[caseIndex],track=$('reelTrack'),wrap=$('reelWrap');track.dataset.idleCase='';track.classList.remove('idle');track.style.animation='none';track.style.transition='none';track.style.transform='translate3d(0px,0,0)';const winnerIndex=34;const arr=[];for(let i=0;i<42;i++)arr.push(i===winnerIndex?winner:c.drops[Math.floor(Math.random()*c.drops.length)]);track.innerHTML=arr.map(d=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');void track.offsetWidth;wrap.classList.remove('hidden');$('caseResult').classList.add('hidden');return winnerIndex}
-function selectCaseFromCard(e){const b=e.target.closest('[data-case]');if(!b)return;const reveal=$('rareReveal');if(spinning||(reveal&&!reveal.classList.contains('hidden')))return;selected=+b.dataset.case;lastDrop=null;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');renderCases()} $('caseGrid').addEventListener('click',selectCaseFromCard);$('specialCaseGrid').addEventListener('click',selectCaseFromCard);
+function setCaseRoom(open){caseRoomOpen=!!open;$('caseRoom').classList.toggle('hidden',!caseRoomOpen);$('caseListing').classList.toggle('hidden',caseRoomOpen);if(caseRoomOpen)window.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'})}
+$('caseRoomBack').addEventListener('click',()=>{if(spinning)return;setCaseRoom(false)});
+function selectCaseFromCard(e){const b=e.target.closest('[data-case]');if(!b)return;const reveal=$('rareReveal');if(spinning||(reveal&&!reveal.classList.contains('hidden')))return;selected=+b.dataset.case;setOpenCount(1);lastDrop=null;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');renderCases();setCaseRoom(true)} $('caseGrid').addEventListener('click',selectCaseFromCard);$('specialCaseGrid').addEventListener('click',selectCaseFromCard);
 function rarityGlow(rarity){const r=(rarity||'').toLowerCase();if(r==='премиальная')return '#fff3ad';if(r==='suprime')return '#d9a5ff';if(r==='euro')return '#9effb9';if(r==='золотой'||r.includes('легендар'))return '#ffd52e';if(r.includes('эпич'))return '#b78cff';if(r.includes('мифич'))return '#6d9cff';if(r.includes('вечн'))return '#ff6b91';if(r.includes('редк'))return '#63d4ff';return '#c7d3df'}
 function closeRareReveal(){const el=$('rareReveal');el.classList.add('hidden');el.classList.remove('play','open-chest','reeling','revealed');$('rareRevealActions').classList.remove('ready');$('rareReveal').setAttribute('aria-hidden','true')}
 function itemIdentity(it){return String(it?.itemId||it?.dropId||'')}
@@ -1052,8 +1095,66 @@ function startRareReveal(d,track,finalDistance,caseDuration,openingCaseIndex,run
 }
 $('rareSell').addEventListener('click',sellCurrentDrop);
 $('rareOpenAgain').addEventListener('click',openAnotherCase);
+
+let selectedOpenCount=1;
+function setOpenCount(count){
+ const c=CASES[selected];
+ if(c&&(c.id==='premium'||c.id==='suprime'))count=1;
+ selectedOpenCount=[1,2,3,5,10].includes(Number(count))?Number(count):1;
+ const picker=$('multiOpenPicker');
+ picker.classList.toggle('disabled',!!(c&&(c.id==='premium'||c.id==='suprime')));
+ picker.querySelectorAll('[data-open-count]').forEach(b=>{
+   const n=Number(b.dataset.openCount),disabled=!!(c&&(c.id==='premium'||c.id==='suprime'))&&n!==1;
+   b.classList.toggle('active',n===selectedOpenCount);
+   b.disabled=disabled;
+ });
+ $('open').textContent=selectedOpenCount>1?`📦 Открыть ${selectedOpenCount} кейса · ${fmt((c?.price||0)*selectedOpenCount)} апов`:c?.id==='suprime'?'🎁 Забрать бесплатный кейс':c?.id==='premium'?'👑 Открыть за 2 500 апов':'🔓 Открыть кейс';
+}
+$('multiOpenPicker').addEventListener('click',e=>{
+ const b=e.target.closest('[data-open-count]');if(!b||b.disabled||spinning)return;
+ setOpenCount(Number(b.dataset.openCount));
+});
+function openMultipleCases(c,caseIndex,count){
+ if(count<=1||c.id==='premium'||c.id==='suprime')return false;
+ const totalCost=c.price*count;
+ if(!canOpenCase(c)){if(state.balance<c.price)window.caseupShowBalanceShortage?.();renderCases();return true}
+ if(!Number.isFinite(totalCost)||state.balance<totalCost){window.caseupShowBalanceShortage?.();return true}
+ const runId=++caseRunId,items=[];
+ state.balance-=totalCost;
+ const cooldown=caseCooldownMs(c.id);
+ if(cooldown){if(!state.caseCooldowns||typeof state.caseCooldowns!=='object')state.caseCooldowns={};state.caseCooldowns[c.id]=Date.now()+cooldown;}
+ ensureStats();
+ for(let i=0;i<count;i++){
+   const d=weightedDrop(c.drops);
+   const item={dropId:'drop-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2),itemId:'item-'+Date.now().toString(36)+'-'+i+'-'+Math.random().toString(36).slice(2,9),rarity:d[0],name:d[1],value:d[2]};
+   items.push({drop:d,item});
+   state.inventory.push(item);
+   state.stats.casesOpened++;
+   addWon(d[2]-c.price);
+ }
+ lastDrop=null;save();spinning=true;
+ $('open').disabled=true;$('open').classList.remove('hidden');
+ $('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');
+ $('reelTrack').classList.remove('idle');
+ $('reelTrack').innerHTML=items.map(({drop:d})=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');
+ $('reelTrack').style.animation='none';$('reelTrack').style.transition='none';$('reelTrack').style.transform='translate3d(0,0,0)';
+ render();
+ const delay=fastCase?650:1800;
+ setTimeout(()=>{
+   if(runId!==caseRunId||!spinning)return;
+   spinning=false;$('fastCaseToggle').disabled=false;
+   $('reelWrap').classList.add('hidden');$('caseResult').classList.remove('hidden');$('open').classList.add('hidden');
+   const totalValue=items.reduce((sum,x)=>sum+x.drop[2],0);
+   $('caseResult').innerHTML=`<div class="result-panel"><div class="stage-kicker">МУЛЬТИ-ОТКРЫТИЕ ЗАВЕРШЕНО</div><div class="result-name">Получено предметов: ${count}</div><div class="multi-results">${items.map(({drop:d},i)=>`<div class="multi-result-item" style="animation-delay:${Math.min(i*45,400)}ms"><span class="item-icon">${iconFor(d[1],d[0])}</span><b>${d[0]} ${d[1]}</b><small>${fmt(d[2])} апов</small></div>`).join('')}</div><div class="multi-result-total">Общая стоимость дропа: <strong>${fmt(totalValue)} апов</strong></div></div><div class="actions"><button class="primary" id="multiOpenAgain">Открыть ещё</button><button class="secondary" id="multiToInventory">В инвентарь</button></div>`;
+   $('multiOpenAgain').addEventListener('click',()=>openAnotherCase());
+   $('multiToInventory').addEventListener('click',()=>showTab('inventory'));
+   render();
+ },delay);
+ return true;
+}
 $('open').addEventListener('click',()=>{
  const reveal=$('rareReveal');if(spinning||(reveal&&!reveal.classList.contains('hidden')))return;const openingCaseIndex=selected,c=CASES[openingCaseIndex];
+ if(selectedOpenCount>1&&openMultipleCases(c,openingCaseIndex,selectedOpenCount))return;
  if(!canOpenCase(c)){if(state.balance<c.price)window.caseupShowBalanceShortage?.();renderCases();return}
  const runId=++caseRunId;const caseCost=c.id==='suprime'?0:c.price;
  state.balance-=caseCost;
