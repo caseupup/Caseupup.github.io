@@ -1020,7 +1020,7 @@ function showRareSaleConfirmation(item,source='inventory',bulk=false){pendingRar
 function requestSellItem(item,source='inventory'){if(!item||upgradeBusy||spinning||isProfilePinned(item))return;if(isProtectedRarity(item)){ensureInventoryItemIds();showRareSaleConfirmation(item,source,false);return}completeSellItem(itemIdentity(item),source)}
 function completeSellItem(id,source='inventory'){const pending=pendingRareSale;const bulk=!!(pending&&pending.bulk&&pending.id===String(id));if(bulk){const pinned=new Set([...(state.profileItemIds||[]),state.profileNameItemId,...(Array.isArray(state.flyingItemIds)?state.flyingItemIds:[])].filter(Boolean).map(String));const soldItems=state.inventory.filter(it=>!pinned.has(itemIdentity(it)));if(!soldItems.length){pendingRareSale=null;$('rareSellConfirm')?.classList.add('hidden');render();return}const soldCurrentDrop=!!(lastDrop&&soldItems.some(it=>it===lastDrop||(lastDrop.dropId&&it.dropId===lastDrop.dropId)));const total=soldItems.reduce((sum,it)=>sum+Math.max(0,Number(it.value)||0),0);state.inventory=state.inventory.filter(it=>pinned.has(itemIdentity(it)));if(soldCurrentDrop)lastDrop=null;state.balance+=total;pendingRareSale=null;$('rareSellConfirm')?.classList.add('hidden');save();render();if(soldCurrentDrop)resetCaseAfterCurrentDropSold();return}const idx=state.inventory.findIndex(it=>itemIdentity(it)===String(id));if(idx<0||isProfilePinned(state.inventory[idx])){pendingRareSale=null;$('rareSellConfirm')?.classList.add('hidden');render();return}const sold=state.inventory.splice(idx,1)[0];if(selectedUpgradeItemRef&&(selectedUpgradeItemRef===sold||(sold.dropId&&selectedUpgradeItemRef.dropId===sold.dropId)||(sold.itemId&&selectedUpgradeItemRef.itemId===sold.itemId))){selectedUpgradeItemRef=null;chosenTarget=null;}const soldCurrentDrop=!!(lastDrop&&(sold===lastDrop||(sold.dropId&&lastDrop.dropId===sold.dropId)));if(soldCurrentDrop)lastDrop=null;state.balance+=Math.max(0,Number(sold.value)||0);pendingRareSale=null;$('rareSellConfirm')?.classList.add('hidden');save();render();if(soldCurrentDrop||source==='case'){resetCaseAfterCurrentDropSold();$('cases').classList.remove('hidden');renderCases()}}
 function sellCurrentDrop(){if(!lastDrop||upgradeBusy||spinning)return;const id=itemIdentity(lastDrop);if(!id){ensureInventoryItemIds()}requestSellItem(lastDrop,'case')}
-function openAnotherCase(){closeRareReveal();lastDrop=null;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');$('reelWrap').classList.remove('multi-reel-active');$('reelWrap').style.height='';$('multiReelRows').innerHTML='';$('reelTrack').classList.remove('hidden');$('reelWrap').querySelector('.reel-pointer')?.classList.remove('hidden');renderCases();idleCaseReel();requestAnimationFrame(()=>$('open').click())}
+function openAnotherCase(){closeRareReveal();lastDrop=null;$('open').disabled=false;$('open').classList.remove('hidden');$('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');$('reelWrap').classList.remove('multi-reel-active');$('reelWrap').style.height='';$('multiReelRows').innerHTML='';$('reelTrack').classList.remove('hidden');$('reelWrap').querySelector('.reel-pointer')?.classList.remove('hidden');renderCases();idleCaseReel();requestAnimationFrame(()=>$('open').click())}
 function showCaseResult(d,runId=caseRunId){if(runId!==caseRunId)return;spinning=false;$('fastCaseToggle').disabled=false;if(!hasLiveLastDrop()){lastDrop=null;$('caseResult').classList.add('hidden');$('open').classList.remove('hidden');$('reelWrap').classList.remove('hidden');$('reelWrap').classList.remove('multi-reel-active');$('reelWrap').style.height='';$('multiReelRows').innerHTML='';$('reelTrack').classList.remove('hidden');$('reelWrap').querySelector('.reel-pointer')?.classList.remove('hidden');idleCaseReel();return}$('open').disabled=!canOpenCase(CASES[selected]);$('reelWrap').classList.add('hidden');$('caseResult').classList.remove('hidden');$('caseResult').innerHTML=`<div class="result-panel"><div class="stage-kicker">ТВОЙ ПРЕДМЕТ</div><div class="result-icon">${iconFor(d[1],d[0])}</div><div class="result-name">${d[0]} ${d[1]}</div><div class="result-value">${fmt(d[2])} апов</div></div><div class="actions"><button class="secondary" id="sellDrop">Продать · ${fmt(d[2])}</button><button class="primary" id="openAgain">Открыть ещё</button></div>`;$('open').classList.add('hidden');$('openAgain').addEventListener('click',openAnotherCase);$('sellDrop').addEventListener('click',sellCurrentDrop);}
 function startRareReveal(d,track,finalDistance,caseDuration,openingCaseIndex,runId,onComplete=null){
  if(runId!==caseRunId||!hasLiveLastDrop())return;
@@ -1100,12 +1100,12 @@ let selectedOpenCount=1;
 function renderMultiReelPreview(count){
  const c=CASES[selected],wrap=$('reelWrap'),rows=$('multiReelRows');if(!c||!wrap||!rows||spinning)return;
  if(count<=1){wrap.classList.remove('multi-reel-active');wrap.style.height='';rows.innerHTML='';$('reelTrack').classList.remove('hidden');wrap.querySelector('.reel-pointer')?.classList.remove('hidden');return}
- wrap.classList.add('multi-reel-active');$('reelTrack').classList.add('hidden');wrap.querySelector('.reel-pointer')?.classList.add('hidden');rows.innerHTML='';wrap.style.height=Math.min(560,Math.max(112,count*58+10))+'px';
+ wrap.classList.add('multi-reel-active');$('reelTrack').classList.add('hidden');wrap.querySelector('.reel-pointer')?.classList.add('hidden');rows.innerHTML='';wrap.style.height=Math.min(760,Math.max(132,count*72+12))+'px';
  for(let r=0;r<count;r++){
   const row=document.createElement('div');row.className='multi-reel-row';
   const track=document.createElement('div');track.className='reel-track multi-row-track';
   const marker=document.createElement('div');marker.className='reel-pointer';
-  const arr=Array.from({length:42},()=>c.drops[Math.floor(Math.random()*c.drops.length)]);
+  const arr=Array.from({length:30},()=>c.drops[Math.floor(Math.random()*c.drops.length)]);
   track.innerHTML=arr.map(d=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');
   row.append(track,marker);rows.append(row);
  }
@@ -1133,7 +1133,7 @@ function cinematicDropIndexes(c){
  return map[c.id]||[c.drops.length-1];
 }
 function showMultiCaseResults(items,count){
- spinning=false;$('fastCaseToggle').disabled=false;
+ spinning=false;$('fastCaseToggle').disabled=false;$('open').disabled=false;
  $('reelWrap').classList.add('hidden');$('caseResult').classList.remove('hidden');$('open').classList.add('hidden');
  const totalValue=items.reduce((sum,x)=>sum+x.drop[2],0);
  $('caseResult').innerHTML=`<div class="result-panel"><div class="stage-kicker">МУЛЬТИ-ОТКРЫТИЕ ЗАВЕРШЕНО</div><div class="result-name">Получено предметов: ${count}</div><div class="multi-results">${items.map(({drop:d},i)=>`<div class="multi-result-item" style="animation-delay:${Math.min(i*45,400)}ms"><span class="item-icon">${iconFor(d[1],d[0])}</span><b>${d[0]} ${d[1]}</b><small>${fmt(d[2])} апов</small></div>`).join('')}</div><div class="multi-result-total">Общая стоимость дропа: <strong>${fmt(totalValue)} апов</strong></div></div><div class="actions"><button class="primary" id="multiOpenAgain">Открыть ещё</button><button class="secondary" id="multiToInventory">В инвентарь</button></div>`;
@@ -1165,8 +1165,8 @@ function openMultipleCases(c,caseIndex,count){
    const row=document.createElement('div');row.className='multi-reel-row';
    const track=document.createElement('div');track.className='reel-track multi-row-track';
    const marker=document.createElement('div');marker.className='reel-pointer';
-   const winnerIndex=34,arr=[];
-   for(let i=0;i<42;i++)arr.push(i===winnerIndex?drop:c.drops[Math.floor(Math.random()*c.drops.length)]);
+   const winnerIndex=24,arr=[];
+   for(let i=0;i<30;i++)arr.push(i===winnerIndex?drop:c.drops[Math.floor(Math.random()*c.drops.length)]);
    track.innerHTML=arr.map(d=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');
    row.append(track,marker);rows.append(row);reelRows.push({track,row,winnerIndex,drop,rowIndex});
  });
@@ -2915,17 +2915,17 @@ document.addEventListener('click',function(e){const t=e.target.closest('#open');
 
 /* Multi-open: one independently animated reel row per selected case. */
 .multi-reel-rows{display:none;position:relative;gap:6px;padding:5px 8px;min-height:100%;box-sizing:border-box}
-.multi-reel-active{overflow-y:auto!important;overflow-x:hidden!important;height:auto;max-height:560px!important}
+.multi-reel-active{overflow-y:auto!important;overflow-x:hidden!important;height:auto;max-height:780px!important;overscroll-behavior:contain}
 .multi-reel-active:before,.multi-reel-active:after{position:sticky;display:none}
-.multi-reel-active #multiReelRows{display:grid;align-content:center;gap:6px}
-.multi-reel-row{height:50px;min-height:50px;position:relative;overflow:hidden;border:1px solid #34485d;border-radius:8px;background:linear-gradient(180deg,#0e1722,#172638)}
-.multi-reel-row .multi-row-track{height:50px;gap:5px;padding:0 7px}
-.multi-reel-row .reel-item{flex-basis:68px;height:42px;min-width:68px;gap:1px;padding:2px;border-radius:7px}
-.multi-reel-row .reel-item .item-icon{width:26px;height:26px;flex-basis:26px;font-size:19px}
-.multi-reel-row .reel-item .item-icon img,.multi-reel-row .reel-item .item-icon svg{width:25px;height:25px;object-fit:contain}
-.multi-reel-row .reel-item small{font-size:7px;line-height:1.05;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.multi-reel-active #multiReelRows{display:grid;align-content:center;gap:8px}
+.multi-reel-row{height:64px;min-height:64px;position:relative;overflow:hidden;border:1px solid #405a74;border-radius:10px;background:linear-gradient(180deg,#0e1722,#172638)}
+.multi-reel-row .multi-row-track{height:64px;gap:7px;padding:0 9px;will-change:transform;backface-visibility:hidden}
+.multi-reel-row .reel-item{flex-basis:86px;height:56px;min-width:86px;gap:2px;padding:3px;border-radius:8px}
+.multi-reel-row .reel-item .item-icon{width:34px;height:34px;flex-basis:34px;font-size:24px}
+.multi-reel-row .reel-item .item-icon img,.multi-reel-row .reel-item .item-icon svg{width:33px;height:33px;object-fit:contain}
+.multi-reel-row .reel-item small{font-size:8px;line-height:1.1;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .multi-reel-row .reel-pointer{left:50%;top:0;bottom:0;border-left:2px solid var(--gold)}
-@media(max-width:520px){.multi-reel-rows{padding:5px}.multi-reel-row{height:48px;min-height:48px}.multi-reel-row .multi-row-track{height:48px}.multi-reel-row .reel-item{flex-basis:64px;min-width:64px}}
+@media(max-width:520px){.multi-reel-rows{padding:6px}.multi-reel-row{height:60px;min-height:60px}.multi-reel-row .multi-row-track{height:60px}.multi-reel-row .reel-item{flex-basis:78px;height:52px;min-width:78px}.multi-reel-row .reel-item .item-icon{width:30px;height:30px;flex-basis:30px}.multi-reel-row .reel-item .item-icon img,.multi-reel-row .reel-item .item-icon svg{width:29px;height:29px}.multi-reel-row .reel-item small{font-size:7px;max-width:72px}}
 </style>
 
 
