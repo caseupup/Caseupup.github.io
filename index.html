@@ -1135,21 +1135,37 @@ function openMultipleCases(c,caseIndex,count){
  lastDrop=null;save();spinning=true;
  $('open').disabled=true;$('open').classList.remove('hidden');
  $('caseResult').classList.add('hidden');$('reelWrap').classList.remove('hidden');
- $('reelTrack').classList.remove('idle');
- $('reelTrack').innerHTML=items.map(({drop:d})=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');
- $('reelTrack').style.animation='none';$('reelTrack').style.transition='none';$('reelTrack').style.transform='translate3d(0,0,0)';
+ const track=$('reelTrack'),wrap=$('reelWrap');
+ track.dataset.idleCase='';track.classList.remove('idle');
+ track.style.animation='none';track.style.transition='none';
+ track.style.transform='translate3d(0,0,0)';
+ // Place every winning item along the reel so the animation visibly passes each result.
+ const winnerPositions=items.map((_,i)=>34+i*4);
+ const reelLength=winnerPositions[winnerPositions.length-1]+8;
+ const reel=[];
+ for(let i=0;i<reelLength;i++)reel.push(c.drops[Math.floor(Math.random()*c.drops.length)]);
+ winnerPositions.forEach((pos,i)=>{reel[pos]=items[i].drop});
+ track.innerHTML=reel.map(d=>`<div class="reel-item"><span class="item-icon">${iconFor(d[1],d[0])}</span><small>${d[1]}</small></div>`).join('');
  render();
- const delay=fastCase?650:1800;
- setTimeout(()=>{
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(runId!==caseRunId||!spinning)return;
-   spinning=false;$('fastCaseToggle').disabled=false;
-   $('reelWrap').classList.add('hidden');$('caseResult').classList.remove('hidden');$('open').classList.add('hidden');
-   const totalValue=items.reduce((sum,x)=>sum+x.drop[2],0);
-   $('caseResult').innerHTML=`<div class="result-panel"><div class="stage-kicker">МУЛЬТИ-ОТКРЫТИЕ ЗАВЕРШЕНО</div><div class="result-name">Получено предметов: ${count}</div><div class="multi-results">${items.map(({drop:d},i)=>`<div class="multi-result-item" style="animation-delay:${Math.min(i*45,400)}ms"><span class="item-icon">${iconFor(d[1],d[0])}</span><b>${d[0]} ${d[1]}</b><small>${fmt(d[2])} апов</small></div>`).join('')}</div><div class="multi-result-total">Общая стоимость дропа: <strong>${fmt(totalValue)} апов</strong></div></div><div class="actions"><button class="primary" id="multiOpenAgain">Открыть ещё</button><button class="secondary" id="multiToInventory">В инвентарь</button></div>`;
-   $('multiOpenAgain').addEventListener('click',()=>openAnotherCase());
-   $('multiToInventory').addEventListener('click',()=>showTab('inventory'));
-   render();
- },delay);
+   const finalItem=track.children[winnerPositions[winnerPositions.length-1]];
+   if(!finalItem)return;
+   const distance=finalItem.offsetLeft+finalItem.offsetWidth/2-wrap.clientWidth/2;
+   const duration=fastCase?2600:6500;
+   track.style.transition=`transform ${duration}ms cubic-bezier(.08,.72,.12,1)`;
+   track.style.transform=`translate3d(${-distance}px,0,0)`;
+   setTimeout(()=>{
+     if(runId!==caseRunId||!spinning)return;
+     spinning=false;$('fastCaseToggle').disabled=false;
+     $('reelWrap').classList.add('hidden');$('caseResult').classList.remove('hidden');$('open').classList.add('hidden');
+     const totalValue=items.reduce((sum,x)=>sum+x.drop[2],0);
+     $('caseResult').innerHTML=`<div class="result-panel"><div class="stage-kicker">МУЛЬТИ-ОТКРЫТИЕ ЗАВЕРШЕНО</div><div class="result-name">Получено предметов: ${count}</div><div class="multi-results">${items.map(({drop:d},i)=>`<div class="multi-result-item" style="animation-delay:${Math.min(i*45,400)}ms"><span class="item-icon">${iconFor(d[1],d[0])}</span><b>${d[0]} ${d[1]}</b><small>${fmt(d[2])} апов</small></div>`).join('')}</div><div class="multi-result-total">Общая стоимость дропа: <strong>${fmt(totalValue)} апов</strong></div></div><div class="actions"><button class="primary" id="multiOpenAgain">Открыть ещё</button><button class="secondary" id="multiToInventory">В инвентарь</button></div>`;
+     $('multiOpenAgain').addEventListener('click',()=>openAnotherCase());
+     $('multiToInventory').addEventListener('click',()=>showTab('inventory'));
+     render();
+   },duration+120);
+ }));
  return true;
 }
 $('open').addEventListener('click',()=>{
