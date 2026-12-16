@@ -1462,14 +1462,14 @@ function updateMaintenanceUI(){
   gate.classList.add("hidden");$("retryProfileButton").style.display="none";
  }
  const admin=$("maintenanceAdmin"),button=$("maintenanceToggle"),status=$("maintenanceStatus"),grant=$("ownerGrantAdmin");
- if(admin&&button&&status){admin.classList.toggle("hidden",!owner);button.textContent=maintenanceEnabled?"Выключить техобслуживание":"Включить техобслуживание";button.disabled=!maintenanceLoaded;status.textContent=maintenanceLoaded?(maintenanceEnabled?"Сейчас сайт закрыт для остальных игроков.":"Сайт открыт для всех игроков."):maintenanceError?"Не удалось загрузить статус — проверь Rules и интернет.":"Загрузка статуса…";}
+ if(admin&&button&&status){admin.classList.toggle("hidden",!owner);button.textContent=maintenanceEnabled?"Выключить техобслуживание":"Включить техобслуживание";button.disabled=!maintenanceLoaded;status.textContent=maintenanceError?"Нет связи с Firestore: статус техобслуживания временно не проверен.":maintenanceLoaded?(maintenanceEnabled?"Сейчас сайт закрыт для остальных игроков.":"Сайт открыт для всех игроков."):"Загрузка статуса…";}
  if(grant)grant.classList.toggle("hidden",!owner);
 }
 function startMaintenanceListener(){
  if(maintenanceUnsubscribe)return;
  // Если Firestore не ответил, не оставляем владельца на бесконечном экране проверки.
- setTimeout(()=>{if(!maintenanceLoaded){maintenanceError=true;updateMaintenanceUI();}},10000);
- maintenanceUnsubscribe=onSnapshot(doc(db,"appConfig","maintenance"),snap=>{maintenanceEnabled=!!(snap.exists()&&snap.data().enabled===true);maintenanceLoaded=true;maintenanceError=false;updateMaintenanceUI();},error=>{console.error("Maintenance status read failed:",error);maintenanceLoaded=false;maintenanceError=true;updateMaintenanceUI();});
+ setTimeout(()=>{if(!maintenanceLoaded){maintenanceError=true;maintenanceLoaded=true;maintenanceEnabled=false;updateMaintenanceUI();}},10000);
+ maintenanceUnsubscribe=onSnapshot(doc(db,"appConfig","maintenance"),snap=>{maintenanceEnabled=!!(snap.exists()&&snap.data().enabled===true);maintenanceLoaded=true;maintenanceError=false;updateMaintenanceUI();},error=>{console.error("Maintenance status read failed:",error);maintenanceLoaded=true;maintenanceError=true;maintenanceEnabled=false;updateMaintenanceUI();});
 }
 $("maintenanceToggle").addEventListener("click",async()=>{if(currentUser?.uid!==CASEUP_OWNER_UID)return;const button=$("maintenanceToggle"),next=!maintenanceEnabled;button.disabled=true;button.textContent="Сохраняем…";try{await setDoc(doc(db,"appConfig","maintenance"),{enabled:next,updatedAt:serverTimestamp(),updatedBy:CASEUP_OWNER_UID},{merge:true});}catch(error){console.error("Maintenance update failed:",error);$("maintenanceStatus").textContent=error?.code==="permission-denied"?"Firebase Rules не разрешили изменение. Нужно добавить правило для appConfig/maintenance.":"Не удалось сохранить настройку. Проверь интернет.";button.disabled=false;button.textContent=maintenanceEnabled?"Выключить техобслуживание":"Включить техобслуживание";}});
 $("ownerGrantButton").addEventListener("click",async()=>{
@@ -1695,7 +1695,29 @@ async function createOrLoadProfile(user, loadRun = null) {
       window.caseupCloud?.refreshSubscription?.().catch(error=>console.warn("Subscription refresh warning:",error));
     }
   }, error => console.warn("CaseUp live profile sync warning:", error));
-  const snap = await getDoc(userRef);
+  let snap;
+  try {
+    snap = await getDoc(userRef);
+  } catch (error) {
+    // Firestore can temporarily report "client is offline" while a local save is available.
+    const localRaw = localStorage.getItem("caseup_player_v1");
+    let localState = null;
+    try { localState = localRaw ? JSON.parse(localRaw) : null; } catch (_) {}
+    if (localState && typeof localState.balance === "number" && Array.isArray(localState.inventory)) {
+      if (loadRun !== null && loadRun !== authCallbackRun) return;
+      currentUsername = user.displayName || "Игрок";
+      currentAvatar = "default";
+      currentAvatarImage = "";
+      if (window.caseupApplyCloudState) window.caseupApplyCloudState(localState);
+      paintAvatar();
+      window.caseupRenderProfile();
+      $("authScreen").style.display = "none";
+      $("authLoading").style.display = "none";
+      console.warn("CaseUp opened with local save because Firestore is offline:", error);
+      return;
+    }
+    throw error;
+  }
   if (loadRun !== null && loadRun !== authCallbackRun) return;
   if (snap.exists() && snap.data().username) {
     const data = snap.data();
